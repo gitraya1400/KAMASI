@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kamasi
+      POSTGRES_USER: kamasi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kamasi_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.postgres.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local
+    environment:
+      NODE_ENV: production
+      SQLITE_PATH: /app/data/kamasi.db
+    volumes:
+      - kamasi_data:/app/data
+      - kamasi_uploads:/app/uploads
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:
+  kamasi_data:
+  kamasi_uploads:

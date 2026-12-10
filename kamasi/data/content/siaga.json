@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "source": "Materi edukasi dirangkum dari pedoman resmi BNPB, BMKG, PVMBG, dan referensi KOGAMI Padang",
+    "disclaimer": "Bukan data real-time MAGMA. Ikuti arahan resmi BPBD/PVMBG/BMKG setempat saat kejadian.",
+    "reviewed_at": "2026-12-10"
+  },
+  "tas_siaga": [
+    "Air minum kemasan (minimal untuk 3 hari) & makanan tahan lama siap santap",
+    "Obat-obatan pribadi, P3K, masker N95/bedah (penting saat abu vulkanik), kacamata pelindung",
+    "Senter + baterai cadangan, powerbank terisi penuh, peluit darurat",
+    "Fotokopi & salinan digital dokumen penting (KTP, KK, ijazah, sertifikat) dalam plastik kedap air",
+    "Uang tunai secukupnya, pakaian ganti ringan, jas hujan, selimut darurat",
+    "Kebutuhan khusus bayi, lansia, atau penyandang disabilitas"
+  ],
+  "topics": {
+    "VOLCANO": {
+      "title": "Erupsi Gunung Api & Bahaya Lahar",
+      "before": [
+        "Cek status aktivitas & radius bahaya resmi PVMBG sebelum beraktivitas atau mendaki.",
+        "Kenali arah aliran sungai yang berhulu di puncak gunung api (rawan lahar dingin / galodo saat hujan deras).",
+        "Siapkan masker N95/kain basah, kacamata pelindung, dan senter di Tas Siaga."
+      ],
+      "during": [
+        "Patuhi larangan radius bahaya PVMBG. Jauhi lembah dan bantaran sungai berhulu di puncak.",
+        "Jika terjadi hujan abu, tetap di dalam ruangan, tutup pintu/jendela/ventilasi, dan lindungi sumber air.",
+        "Saat berkendara di jalan berabu, nyalakan lampu, kurangi kecepatan, dan gunakan masker serta pelindung mata."
+      ],
+      "after": [
+        "Waspadai banjir lahar dingin (galodo) terutama saat dan setelah hujan lebat di sekitar lereng gunung.",
+        "Bersihkan atap rumah dari tumpukan abu vulkanik tebal secara hati-hati agar tidak roboh.",
+        "Pantau pembaruan status/rekomendasi resmi MAGMA PVMBG sebelum kembali ke area terdampak."
+      ]
+    },
+    "QUAKE": {
+      "title": "Gempa Bumi",
+      "before": [
+        "Kenali titik aman di rumah/kampus/kantor (bawah meja kokoh, jauh dari kaca & lemari tinggi).",
+        "Amankan perabot tinggi ke dinding dan siapkan Tas Siaga di tempat mudah dijangkau.",
+        "Sepakati titik kumpul keluarga jika jaringan seluler terputus."
+      ],
+      "during": [
+        "Lindungi kepala dan leher (Merunduk, Berlindung di bawah meja kuat, Berpegangan / Drop-Cover-Hold On).",
+        "Jangan gunakan lift dan jangan terburu-buru keluar gedung saat guncangan masih berlangsung.",
+        "Jika di luar ruangan, jauhi bangunan tinggi, tiang listrik, papan reklame, dan lereng curam."
+      ],
+      "after": [
+        "Keluar dengan tertib melalui tangga darurat setelah guncangan berhenti; waspadai gempa susulan.",
+        "Periksa kebocoran gas/listrik sebelum menyalakan api atau saklar.",
+        "Jika gempa dirasakan kuat dan lama di wilayah pesisir, segera lakukan evakuasi mandiri menjauhi pantai tanpa menunggu rumor."
+      ]
+    },
+    "TSUNAMI": {
+      "title": "Tsunami (Fokus Pesisir Sumbar)",
+      "before": [
+        "Kenali zona genangan pesisir tempat tinggal dan lokasi Tempat Evakuasi Sementara (TES) / dataran tinggi terdekat.",
+        "Rencanakan rute evakuasi berjalan kaki — hindari rencana evakuasi memakai mobil karena berisiko macet total.",
+        "Ikuti kanal resmi BMKG & BPBD daerah untuk peringatan dini tsunami."
+      ],
+      "during": [
+        "Jika merasakan gempa kuat > 20–30 detik atau melihat tanda alam (air laut surut tiba-tiba/suara gemuruh), segera menuju tempat tinggi atau shelter vertikal.",
+        "Evakuasi dengan berjalan kaki mengikuti rambu jalur evakuasi/Blue Line.",
+        "Jangan kembali ke pantai untuk mengambil barang atau menonton gelombang."
+      ],
+      "after": [
+        "Tetap berada di lokasi tinggi/TES hingga otoritas resmi (BMKG/BPBD) menyatakan ancaman berakhir karena gelombang susulan bisa lebih besar.",
+        "Waspadai bangunan retak, kabel listrik putus, dan kontaminasi air bersih.",
+        "Ikuti pendataan posko dan laporan resmi instansi berwenang."
+      ]
+    },
+    "GROUNDMOVE": {
+      "title": "Gerakan Tanah / Longsor & Banjir Bandang",
+      "before": [
+        "Perhatikan retakan tanah baru di lereng/dinding rumah dan keruhnya air sungai secara mendadak saat hujan lebat di hulu.",
+        "Ketahui tingkat kerentanan gerakan tanah lokasi Anda melalui peta PVMBG.",
+        "Siapkan jalur evakuasi menuju area datar yang jauh dari tebing dan bantaran sungai."
+      ],
+      "during": [
+        "Jika hujan deras berlangsung lama di daerah perbukitan atau terdengar suara gemuruh dari arah hulu sungai, segera menjauh dari lereng dan alur sungai.",
+        "Jangan melintasi jembatan atau jalan yang tergenang arus deras membawa material lumpur/batu.",
+        "Segera mengungsi ke tempat aman yang lebih tinggi dan stabil."
+      ],
+      "after": [
+        "Waspadai longsor susulan karena tanah jenuh air tetap labil meski hujan sudah reda.",
+        "Laporkan akses jalan/jembatan terputus kepada relawan atau BPBD setempat agar tim evakuasi dan logistik mengetahui rute aman.",
+        "Jauhi tiang listrik roboh dan ikuti pemeriksaan keamanan lahan dari PVMBG/BPBD."
+      ]
+    }
+  }
+}
