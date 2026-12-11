@@ -67,11 +67,9 @@ export function hashUserIdentifier(raw: string): string {
  */
 export function validateImageMagicBytes(buf: Buffer): "image/jpeg" | "image/png" | null {
   if (buf.length < 12) return null;
-  // JPEG: FF D8 FF
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
     return "image/jpeg";
   }
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
     buf[0] === 0x89 &&
     buf[1] === 0x50 &&
@@ -85,6 +83,60 @@ export function validateImageMagicBytes(buf: Buffer): "image/jpeg" | "image/png"
     return "image/png";
   }
   return null;
+}
+
+/**
+ * Menghapus segmen EXIF / XMP / komentar teks dari berkas JPEG & PNG sebelum disimpan
+ * agar metadata GPS/perangkat pelapor tidak bocor (Kepatuhan Privasi Bagian 13).
+ */
+export function stripImageExifMetadata(buf: Buffer, mime: "image/jpeg" | "image/png"): Buffer {
+  if (mime === "image/jpeg") {
+    const out: Buffer[] = [buf.subarray(0, 2)]; // SOI FF D8
+    let offset = 2;
+    while (offset + 1 < buf.length) {
+      if (buf[offset] !== 0xff) break;
+      const marker = buf[offset + 1];
+      // Start of Scan (FF DA) atau EOI (FF D9): salin sisa berkas apa adanya
+      if (marker === 0xda || marker === 0xd9) {
+        out.push(buf.subarray(offset));
+        return Buffer.concat(out);
+      }
+      // Standalone markers tanpa length (RST0-RST7, TEM)
+      if ((marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+        out.push(buf.subarray(offset, offset + 2));
+        offset += 2;
+        continue;
+      }
+      if (offset + 4 > buf.length) break;
+      const segLen = buf.readUInt16BE(offset + 2);
+      if (segLen < 2 || offset + 2 + segLen > buf.length) break;
+
+      // Buang APP1..APP15 (FF E1..FF EF, mencakup EXIF/XMP/IPTC) dan COM (FF FE); pertahankan APP0 (JFIF) & segmen gambar
+      const isMetadataSeg = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+      if (!isMetadataSeg) {
+        out.push(buf.subarray(offset, offset + 2 + segLen));
+      }
+      offset += 2 + segLen;
+    }
+    return Buffer.concat(out);
+  }
+
+  // PNG: buang chunk eXIf, tEXt, zTXt, iTXt
+  const STRIP_CHUNKS = new Set(["eXIf", "tEXt", "zTXt", "iTXt"]);
+  const out: Buffer[] = [buf.subarray(0, 8)];
+  let offset = 8;
+  while (offset + 12 <= buf.length) {
+    const chunkLen = buf.readUInt32BE(offset);
+    const totalLen = 12 + chunkLen;
+    if (offset + totalLen > buf.length) break;
+    const chunkType = buf.subarray(offset + 4, offset + 8).toString("ascii");
+    if (!STRIP_CHUNKS.has(chunkType)) {
+      out.push(buf.subarray(offset, offset + totalLen));
+    }
+    offset += totalLen;
+    if (chunkType === "IEND") break;
+  }
+  return Buffer.concat(out);
 }
 
 const ALLOWED_MAGMA_IMAGE_HOSTS = new Set([
@@ -104,7 +156,14 @@ export function isSafeMagmaAssetUrl(urlStr: string): boolean {
 
 export function formatWib(input?: string | Date | null): string {
   if (!input) return "Belum tersedia";
-  const d = typeof input === "string" ? new Date(input.includes("T") || input.endsWith("Z") ? input : input.replace(" ", "T") + "+07:00") : input;
+  const d =
+    typeof input === "string"
+      ? new Date(
+          input.includes("T") || input.endsWith("Z")
+            ? input
+            : input.replace(" ", "T") + "+07:00"
+        )
+      : input;
   if (Number.isNaN(d.getTime())) {
     return typeof input === "string" ? input : "Waktu tidak valid";
   }

@@ -7,10 +7,16 @@ services:
       POSTGRES_USER: kamasi
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kamasi_dev_password}
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/schema.postgres.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kamasi -d kamasi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   web:
     build:
@@ -23,14 +29,14 @@ services:
       - .env.local
     environment:
       NODE_ENV: production
-      SQLITE_PATH: /app/data/kamasi.db
+      DATABASE_URL: postgresql://kamasi:${POSTGRES_PASSWORD:-kamasi_dev_password}@postgres:5432/kamasi
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     volumes:
-      - kamasi_data:/app/data
       - kamasi_uploads:/app/uploads
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
 volumes:
   pgdata:
-  kamasi_data:
   kamasi_uploads:

@@ -19,19 +19,21 @@ function getMinuteTimestamps(): number[] {
   return globalThis.__magmaRequestTimestamps;
 }
 
-function checkAndIncrementQuota(): void {
-  const db = ensureDatabaseReady();
+async function checkAndIncrementQuota(): Promise<void> {
+  const db = await ensureDatabaseReady();
   const tsList = getMinuteTimestamps();
   if (tsList.length >= MAX_V2_PER_MINUTE) {
     throw new Error("Batas permintaan lokal per menit (40 req/menit) tercapai. Tunggu sebentar.");
   }
 
   const todayUtc = new Date().toISOString().slice(0, 10);
-  const row = db
-    .prepare("SELECT daily_requests_date, daily_requests_count, circuit_open_until FROM sync_state WHERE job_name = 'magma_global'")
-    .get() as
-    | { daily_requests_date: string | null; daily_requests_count: number; circuit_open_until: string | null }
-    | undefined;
+  const row = await db.queryOne<{
+    daily_requests_date: string | null;
+    daily_requests_count: number;
+    circuit_open_until: string | null;
+  }>(
+    "SELECT daily_requests_date, daily_requests_count, circuit_open_until FROM sync_state WHERE job_name = 'magma_global'"
+  );
 
   if (row?.circuit_open_until && new Date(row.circuit_open_until).getTime() > Date.now()) {
     throw new Error(`Circuit breaker MAGMA aktif hingga ${row.circuit_open_until}.`);
@@ -43,23 +45,26 @@ function checkAndIncrementQuota(): void {
   }
 
   tsList.push(Date.now());
-  db.prepare(`
+  await db.execute(
+    `
     INSERT INTO sync_state (job_name, daily_requests_date, daily_requests_count, status)
-    VALUES ('magma_global', ?, ?, 'ok')
-    ON CONFLICT(job_name) DO UPDATE SET
-      daily_requests_date = excluded.daily_requests_date,
+    VALUES ('magma_global', $1, $2, 'ok')
+    ON CONFLICT (job_name) DO UPDATE SET
+      daily_requests_date = EXCLUDED.daily_requests_date,
       daily_requests_count = CASE
-        WHEN sync_state.daily_requests_date = excluded.daily_requests_date THEN sync_state.daily_requests_count + 1
+        WHEN sync_state.daily_requests_date = EXCLUDED.daily_requests_date THEN sync_state.daily_requests_count + 1
         ELSE 1
       END
-  `).run(todayUtc, currentCount + 1);
+    `,
+    [todayUtc, currentCount + 1]
+  );
 }
 
-function recordCircuitError(retryAfterHeader?: string | null): void {
-  const db = ensureDatabaseReady();
-  const row = db
-    .prepare("SELECT consecutive_errors FROM sync_state WHERE job_name = 'magma_global'")
-    .get() as { consecutive_errors: number } | undefined;
+async function recordCircuitError(retryAfterHeader?: string | null): Promise<void> {
+  const db = await ensureDatabaseReady();
+  const row = await db.queryOne<{ consecutive_errors: number }>(
+    "SELECT consecutive_errors FROM sync_state WHERE job_name = 'magma_global'"
+  );
   const errors = (row?.consecutive_errors ?? 0) + 1;
 
   let openUntil: string | null = null;
@@ -72,23 +77,28 @@ function recordCircuitError(retryAfterHeader?: string | null): void {
     openUntil = new Date(Date.now() + 10 * 60_000).toISOString();
   }
 
-  db.prepare(`
+  await db.execute(
+    `
     INSERT INTO sync_state (job_name, consecutive_errors, circuit_open_until, status, last_attempt_at)
-    VALUES ('magma_global', ?, ?, 'error', ?)
-    ON CONFLICT(job_name) DO UPDATE SET
-      consecutive_errors = excluded.consecutive_errors,
-      circuit_open_until = COALESCE(excluded.circuit_open_until, sync_state.circuit_open_until),
+    VALUES ('magma_global', $1, $2, 'error', $3)
+    ON CONFLICT (job_name) DO UPDATE SET
+      consecutive_errors = EXCLUDED.consecutive_errors,
+      circuit_open_until = COALESCE(EXCLUDED.circuit_open_until, sync_state.circuit_open_until),
       status = 'error',
-      last_attempt_at = excluded.last_attempt_at
-  `).run(errors, openUntil, new Date().toISOString());
+      last_attempt_at = EXCLUDED.last_attempt_at
+    `,
+    [errors, openUntil, new Date().toISOString()]
+  );
 }
 
-function resetCircuitErrors(): void {
-  const db = ensureDatabaseReady();
-  db.prepare(`
+async function resetCircuitErrors(): Promise<void> {
+  const db = await ensureDatabaseReady();
+  await db.execute(
+    `
     UPDATE sync_state SET consecutive_errors = 0, circuit_open_until = NULL, status = 'ok'
     WHERE job_name = 'magma_global'
-  `).run();
+    `
+  );
 }
 
 export async function getOrRefreshMagmaToken(forceRefresh = false): Promise<string> {
@@ -100,16 +110,18 @@ export async function getOrRefreshMagmaToken(forceRefresh = false): Promise<stri
     throw new Error("MAGMA_APP_ID dan MAGMA_SECRET_KEY belum diatur di environment server.");
   }
 
-  const db = ensureDatabaseReady();
-  const cred = db
-    .prepare("SELECT token, expired_at, last_login_attempt_at FROM api_credentials WHERE provider = 'magma'")
-    .get() as
-    | { token: string | null; expired_at: string | null; last_login_attempt_at: string | null }
-    | undefined;
+  const db = await ensureDatabaseReady();
+  const cred = await db.queryOne<{
+    token: string | null;
+    expired_at: string | null;
+    last_login_attempt_at: string | null;
+  }>("SELECT token, expired_at, last_login_attempt_at FROM api_credentials WHERE provider = 'magma'");
 
   const isTokenValid =
     Boolean(cred?.token) &&
-    (!cred?.expired_at || new Date(cred.expired_at.replace(" ", "T") + "+07:00").getTime() > Date.now() + 60_000);
+    (!cred?.expired_at ||
+      new Date(String(cred.expired_at).replace(" ", "T") + (String(cred.expired_at).includes("+") || String(cred.expired_at).endsWith("Z") ? "" : "+07:00")).getTime() >
+        Date.now() + 60_000);
 
   if (cred?.token && isTokenValid && !forceRefresh) {
     return cred.token;
@@ -124,13 +136,16 @@ export async function getOrRefreshMagmaToken(forceRefresh = false): Promise<stri
   }
 
   const attemptTime = new Date().toISOString();
-  db.prepare(`
+  await db.execute(
+    `
     INSERT INTO api_credentials (provider, last_login_attempt_at, updated_at)
-    VALUES ('magma', ?, ?)
-    ON CONFLICT(provider) DO UPDATE SET
-      last_login_attempt_at = excluded.last_login_attempt_at,
-      updated_at = excluded.updated_at
-  `).run(attemptTime, attemptTime);
+    VALUES ('magma', $1, $2)
+    ON CONFLICT (provider) DO UPDATE SET
+      last_login_attempt_at = EXCLUDED.last_login_attempt_at,
+      updated_at = EXCLUDED.updated_at
+    `,
+    [attemptTime, attemptTime]
+  );
 
   const loginUrl = new URL(`${cfg.magmaBaseUrl}/api/login/stakeholder`);
   loginUrl.searchParams.set("app_id", cfg.magmaAppId);
@@ -143,7 +158,7 @@ export async function getOrRefreshMagmaToken(forceRefresh = false): Promise<stri
   });
 
   if (!resp.ok) {
-    recordCircuitError(resp.headers.get("Retry-After"));
+    await recordCircuitError(resp.headers.get("Retry-After"));
     throw new Error(`Login MAGMA gagal dengan status HTTP ${resp.status}.`);
   }
 
@@ -156,13 +171,16 @@ export async function getOrRefreshMagmaToken(forceRefresh = false): Promise<stri
     throw new Error("Respons login MAGMA tidak menyertakan token.");
   }
 
-  db.prepare(`
+  await db.execute(
+    `
     UPDATE api_credentials
-    SET token = ?, token_type = ?, expired_at = ?, updated_at = ?
+    SET token = $1, token_type = $2, expired_at = $3, updated_at = $4
     WHERE provider = 'magma'
-  `).run(data.token, data.type ?? "Bearer", data.expired_at ?? null, new Date().toISOString());
+    `,
+    [data.token, data.type ?? "Bearer", data.expired_at ?? null, new Date().toISOString()]
+  );
 
-  resetCircuitErrors();
+  await resetCircuitErrors();
   return data.token;
 }
 
@@ -172,7 +190,7 @@ export async function fetchMagmaV2<T>(endpointPath: string, allowTokenRetry = tr
     throw new Error("fetchMagmaV2 tidak dipanggil dalam DATA_MODE=snapshot.");
   }
 
-  checkAndIncrementQuota();
+  await checkAndIncrementQuota();
   const token = await getOrRefreshMagmaToken(false);
   const url = `${cfg.magmaBaseUrl}${endpointPath.startsWith("/") ? endpointPath : `/${endpointPath}`}`;
 
@@ -196,15 +214,15 @@ export async function fetchMagmaV2<T>(endpointPath: string, allowTokenRetry = tr
       signal: AbortSignal.timeout(15_000),
     });
     if (!retryResp.ok) {
-      recordCircuitError(retryResp.headers.get("Retry-After"));
+      await recordCircuitError(retryResp.headers.get("Retry-After"));
       throw new Error(`MAGMA API ${endpointPath} gagal (HTTP ${retryResp.status}).`);
     }
-    resetCircuitErrors();
+    await resetCircuitErrors();
     return (await retryResp.json()) as T;
   }
 
   if (resp.status === 429 || resp.status >= 500) {
-    recordCircuitError(resp.headers.get("Retry-After"));
+    await recordCircuitError(resp.headers.get("Retry-After"));
     throw new Error(`MAGMA API ${endpointPath} mengembalikan HTTP ${resp.status}.`);
   }
 
@@ -212,7 +230,7 @@ export async function fetchMagmaV2<T>(endpointPath: string, allowTokenRetry = tr
     throw new Error(`MAGMA API ${endpointPath} mengembalikan HTTP ${resp.status}.`);
   }
 
-  resetCircuitErrors();
+  await resetCircuitErrors();
   return (await resp.json()) as T;
 }
 

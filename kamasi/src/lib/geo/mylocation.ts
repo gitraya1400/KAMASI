@@ -1,8 +1,8 @@
-import { ensureDatabaseReady } from "@/lib/db";
+import { ensureDatabaseReady, parseJsonField } from "@/lib/db";
 import { getServerConfig } from "@/lib/env";
 import { fetchMagmaPublic } from "@/lib/magma/client";
 import type { MyLocationResult, VolcanoSummary } from "@/lib/magma/types";
-import { getPadangShelters, getSumbarAreas, type ShelterPoint, type SumbarArea } from "@/lib/geo/reference";
+import { getSumbarAreas, type SumbarArea } from "@/lib/geo/reference";
 import { haversineKm } from "@/lib/security";
 
 const MYLOC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -11,7 +11,6 @@ export interface LocationAnalysisResponse {
   coordinate: { lat: number; lng: number };
   hazard: MyLocationResult;
   nearestVolcano: (VolcanoSummary & { distanceKm: number; rekomendasi?: string | null }) | null;
-  nearestShelters: Array<ShelterPoint & { distanceKm: number }>;
   matchedArea: Pick<SumbarArea, "kec_code" | "kec_name" | "kab_name"> | null;
 }
 
@@ -19,7 +18,6 @@ export function findSumbarAreaByQuery(query: string): SumbarArea | null {
   const q = query.toLowerCase().trim();
   if (!q) return null;
   const { areas } = getSumbarAreas();
-  // Cocokkan nama kecamatan atau kabupaten lebih dulu
   const exactKec = areas.find((a) => q.includes(a.kec_name.toLowerCase()));
   if (exactKec) return exactKec;
   const kabMatch = areas.find((a) =>
@@ -45,22 +43,23 @@ export async function analyzeLocation(latInput: number, lngInput: number): Promi
     throw new Error("Koordinat di luar cakupan Indonesia (lat -11.5..6.5, lng 94.5..141.5).");
   }
 
-  const db = ensureDatabaseReady();
+  const db = await ensureDatabaseReady();
   const cfg = getServerConfig();
   const latR = Number(latInput.toFixed(4));
   const lngR = Number(lngInput.toFixed(4));
 
   let hazard: MyLocationResult | null = null;
 
-  const cached = db
-    .prepare("SELECT payload_json, fetched_at FROM mylocation_cache WHERE lat_r = ? AND lng_r = ?")
-    .get(latR, lngR) as { payload_json: string; fetched_at: string } | undefined;
+  const cached = await db.queryOne<{ payload_json: unknown; fetched_at: string }>(
+    "SELECT payload_json, fetched_at FROM mylocation_cache WHERE lat_r = $1 AND lng_r = $2",
+    [latR, lngR]
+  );
 
   const cacheFresh =
     cached && Date.now() - new Date(cached.fetched_at).getTime() < MYLOC_TTL_MS;
 
   if (cacheFresh && cached) {
-    const data = JSON.parse(cached.payload_json) as Record<string, unknown>;
+    const data = parseJsonField<Record<string, unknown>>(cached.payload_json, {});
     hazard = {
       provinsi: (data.provinsi as string) ?? null,
       kab_kota: (data.kab_kota as string) ?? null,
@@ -80,9 +79,16 @@ export async function analyzeLocation(latInput: number, lngInput: number): Promi
       );
       if (apiResp?.data) {
         const now = new Date().toISOString();
-        db.prepare(
-          "INSERT OR REPLACE INTO mylocation_cache (lat_r, lng_r, payload_json, fetched_at) VALUES (?, ?, ?, ?)"
-        ).run(latR, lngR, JSON.stringify(apiResp.data), now);
+        await db.execute(
+          `
+          INSERT INTO mylocation_cache (lat_r, lng_r, payload_json, fetched_at)
+          VALUES ($1, $2, $3::jsonb, $4)
+          ON CONFLICT (lat_r, lng_r) DO UPDATE SET
+            payload_json = EXCLUDED.payload_json,
+            fetched_at = EXCLUDED.fetched_at
+          `,
+          [latR, lngR, JSON.stringify(apiResp.data), now]
+        );
         hazard = {
           provinsi: (apiResp.data.provinsi as string) ?? null,
           kab_kota: (apiResp.data.kab_kota as string) ?? null,
@@ -97,7 +103,7 @@ export async function analyzeLocation(latInput: number, lngInput: number): Promi
         };
       }
     } catch {
-      // Fallback ke cache/gazetteer jika API publik gagal atau timeout
+      // Fallback ke cache/gazetteer jika API publik gagal
     }
   }
 
@@ -112,9 +118,9 @@ export async function analyzeLocation(latInput: number, lngInput: number): Promi
       : null;
 
   if (!hazard) {
-    const snapRow = db
-      .prepare("SELECT MAX(fetched_at) AS latest FROM volcanoes")
-      .get() as { latest: string | null } | undefined;
+    const snapRow = await db.queryOne<{ latest: string | null }>(
+      "SELECT MAX(fetched_at) AS latest FROM volcanoes"
+    );
     const fetchedAt = snapRow?.latest || "2026-12-05T12:45:00+07:00";
 
     if (nearestAreaInfo && nearestAreaInfo.distKm <= 40) {
@@ -148,70 +154,60 @@ export async function analyzeLocation(latInput: number, lngInput: number): Promi
     }
   }
 
-  // Cari gunung api terdekat dari tabel volcanoes lokal
-  const volcanoRows = db
-    .prepare(`
-      SELECT v.*, vr.rekomendasi
-      FROM volcanoes v
-      LEFT JOIN var_reports vr ON vr.volcano_code = v.code
-    `)
-    .all() as Array<{
-      code: string;
-      smithsonian_id: number | null;
-      name: string;
-      kab: string | null;
-      prov: string | null;
-      elev_m: number | null;
-      lat: number;
-      lon: number;
-      status_level: number;
-      status_text: string;
-      status_since: string | null;
-      has_vona: number;
-      fetched_at: string;
-      rekomendasi: string | null;
-    }>;
+  // Kueri spasial PostGIS GiST KNN + ST_Distance pada spheroid geografi
+  const nearestRow = await db.queryOne<{
+    code: string;
+    smithsonian_id: number | null;
+    name: string;
+    kab: string | null;
+    prov: string | null;
+    elev_m: number | null;
+    lat: number;
+    lon: number;
+    status_level: number;
+    status_text: string;
+    status_since: string | null;
+    has_vona: boolean;
+    fetched_at: string;
+    rekomendasi: string | null;
+    distance_km: number;
+  }>(
+    `
+    SELECT v.*, vr.rekomendasi,
+           ST_Distance(v.geom::geography, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000.0 AS distance_km
+    FROM volcanoes v
+    LEFT JOIN var_reports vr ON vr.volcano_code = v.code
+    WHERE v.geom IS NOT NULL
+    ORDER BY v.geom <-> ST_SetSRID(ST_MakePoint($1, $2), 4326)
+    LIMIT 1
+    `,
+    [lngR, latR]
+  );
 
-  let nearestVolcano: LocationAnalysisResponse["nearestVolcano"] = null;
-  for (const v of volcanoRows) {
-    const distKm = haversineKm(latR, lngR, v.lat, v.lon);
-    if (!nearestVolcano || distKm < nearestVolcano.distanceKm) {
-      nearestVolcano = {
-        code: v.code,
-        smithsonian_id: v.smithsonian_id,
-        name: v.name,
-        kab: v.kab,
-        prov: v.prov,
-        elev_m: v.elev_m,
-        lat: v.lat,
-        lon: v.lon,
-        status_level: v.status_level,
-        status_text: v.status_text,
-        status_since: v.status_since,
-        has_vona: Boolean(v.has_vona),
-        fetched_at: v.fetched_at,
-        distanceKm: Number(distKm.toFixed(1)),
-        rekomendasi: v.rekomendasi,
-      };
-    }
-  }
-
-  // Cari 3 shelter Padang terdekat (radius 15 km dari pusat koordinat jika berada di sekitar Padang)
-  const { shelters } = getPadangShelters();
-  const nearestShelters = shelters
-    .map((s) => ({
-      ...s,
-      distanceKm: Number(haversineKm(latR, lngR, s.lat, s.lng).toFixed(2)),
-    }))
-    .filter((s) => s.distanceKm <= 15)
-    .sort((a, b) => a.distanceKm - b.distanceKm)
-    .slice(0, 3);
+  const nearestVolcano: LocationAnalysisResponse["nearestVolcano"] = nearestRow
+    ? {
+        code: nearestRow.code,
+        smithsonian_id: nearestRow.smithsonian_id,
+        name: nearestRow.name,
+        kab: nearestRow.kab,
+        prov: nearestRow.prov,
+        elev_m: nearestRow.elev_m,
+        lat: nearestRow.lat,
+        lon: nearestRow.lon,
+        status_level: nearestRow.status_level,
+        status_text: nearestRow.status_text,
+        status_since: nearestRow.status_since,
+        has_vona: Boolean(nearestRow.has_vona),
+        fetched_at: nearestRow.fetched_at,
+        distanceKm: Number(Number(nearestRow.distance_km).toFixed(1)),
+        rekomendasi: nearestRow.rekomendasi,
+      }
+    : null;
 
   return {
     coordinate: { lat: latR, lng: lngR },
     hazard,
     nearestVolcano,
-    nearestShelters,
     matchedArea,
   };
 }

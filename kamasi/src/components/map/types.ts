@@ -35,17 +35,6 @@ export interface GroundMovementMapMarker {
   localDatetime: string | null;
 }
 
-export interface ShelterMapMarker {
-  id: string;
-  name: string;
-  type: string;
-  address: string;
-  lat: number;
-  lng: number;
-  source: string;
-  verifiedAt: string;
-}
-
 export interface GeohazardMapProps {
   center?: [number, number];
   zoom?: number;
@@ -53,12 +42,10 @@ export interface GeohazardMapProps {
   volcanoes: VolcanoMapMarker[];
   quakes?: QuakeMapMarker[];
   groundMovements?: GroundMovementMapMarker[];
-  shelters?: ShelterMapMarker[];
   selectedCoord?: { lat: number; lng: number } | null;
   showVolcanoes?: boolean;
   showQuakes?: boolean;
   showGroundMovements?: boolean;
-  showShelters?: boolean;
   showWmsLayer?: boolean;
   wmsLayers?: string;
   onCoordinatePick?: (lat: number, lng: number) => void;

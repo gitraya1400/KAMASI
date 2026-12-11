@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ensureDatabaseReady } from "@/lib/db";
+import { ensureDatabaseReady, parseJsonField } from "@/lib/db";
+import { getServerConfig } from "@/lib/env";
 import {
   checkSameOrigin,
   SESSION_COOKIE_NAME,
   signSessionToken,
   verifyPassword,
-  type StaffRole,
+  type OpsRole,
 } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -60,40 +61,58 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Email atau kata sandi tidak valid." }, { status: 400 });
   }
 
-  const db = ensureDatabaseReady();
-  const user = db
-    .prepare("SELECT id, email, name, role, scope_kab, password_hash FROM staff_users WHERE email = ?")
-    .get(parsed.data.email.toLowerCase()) as
-    | { id: string; email: string; name: string; role: StaffRole; scope_kab: string; password_hash: string }
-    | undefined;
+  const db = await ensureDatabaseReady();
+  const user = await db.queryOne<{
+    id: string;
+    email: string;
+    name: string;
+    role: OpsRole;
+    institution: string;
+    scope_kab: unknown;
+    password_hash: string;
+  }>(
+    "SELECT id, email, name, role, institution, scope_kab, password_hash FROM ops_users WHERE email = $1",
+    [parsed.data.email.toLowerCase()]
+  );
 
   if (!user || !verifyPassword(parsed.data.password, user.password_hash)) {
     recordLoginFail(ip);
     return NextResponse.json({ error: "Email atau kata sandi salah." }, { status: 401 });
   }
 
-  const scopeKab = JSON.parse(user.scope_kab) as string[];
+  const scopeKab = parseJsonField<string[]>(user.scope_kab, []);
   const token = signSessionToken({
     id: user.id,
     email: user.email,
     name: user.name,
     role: user.role,
+    institution: user.institution,
     scopeKab,
   });
 
-  db.prepare(`
+  await db.execute(
+    `
     INSERT INTO audit_logs (actor_email, actor_role, action, entity_type, entity_id, created_at)
-    VALUES (?, ?, 'STAFF_LOGIN', 'staff_users', ?, ?)
-  `).run(user.email, user.role, user.id, new Date().toISOString());
+    VALUES ($1, $2, 'OPS_LOGIN', 'ops_users', $3, $4)
+    `,
+    [user.email, user.role, user.id, new Date().toISOString()]
+  );
 
   const res = NextResponse.json({
     ok: true,
-    user: { id: user.id, email: user.email, name: user.name, role: user.role, scopeKab },
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      institution: user.institution,
+      scopeKab,
+    },
   });
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: getServerConfig().cookieSecure,
     path: "/",
     maxAge: 60 * 60 * 12,
   });

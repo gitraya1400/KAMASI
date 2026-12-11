@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { getStaffSession } from "@/lib/auth";
+import { getOpsSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const session = await getStaffSession();
+  const session = await getOpsSession();
   if (!session) {
     return NextResponse.json({ authenticated: false, user: null });
   }
@@ -15,6 +15,7 @@ export async function GET() {
       email: session.email,
       name: session.name,
       role: session.role,
+      institution: session.institution,
       scopeKab: session.scopeKab,
     },
   });

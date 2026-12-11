@@ -12,9 +12,9 @@ function volcanoColor(level: number): string {
     case 3:
       return "#ea580c"; // Level III Siaga
     case 2:
-      return "#d97706"; // Level II Waspada
+      return "#d45d18"; // Level II Waspada (Volcanic Ember)
     default:
-      return "#059669"; // Level I Normal
+      return "#16a34a"; // Level I Normal
   }
 }
 
@@ -27,18 +27,16 @@ function escapeHtml(text: string): string {
 }
 
 export default function LeafletMapAdapter({
-  center = [-0.75, 100.45],
+  center = [-0.68, 100.55],
   zoom = 8,
-  heightClassName = "h-[460px]",
+  heightClassName = "h-[540px]",
   volcanoes,
   quakes = [],
   groundMovements = [],
-  shelters = [],
   selectedCoord = null,
   showVolcanoes = true,
   showQuakes = true,
   showGroundMovements = true,
-  showShelters = true,
   showWmsLayer = false,
   wmsLayers = "",
   onCoordinatePick,
@@ -57,7 +55,6 @@ export default function LeafletMapAdapter({
     onPickRef.current = onCoordinatePick;
   }, [onCoordinatePick]);
 
-  // Inisialisasi peta Leaflet sekali
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -92,14 +89,12 @@ export default function LeafletMapAdapter({
     };
   }, []);
 
-  // Sinkronisasi viewport jika center/zoom berubah signifikan dari kontrol cepat
   useEffect(() => {
     if (mapRef.current) {
       mapRef.current.setView([centerLat, centerLng], zoom, { animate: true });
     }
   }, [centerLat, centerLng, zoom]);
 
-  // Sinkronisasi WMS Layer resmi PVMBG (melalui backend proxy /api/proxy/wms)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -123,7 +118,6 @@ export default function LeafletMapAdapter({
     }
   }, [showWmsLayer, wmsLayers]);
 
-  // Sinkronisasi marker data geohazard
   useEffect(() => {
     const group = markerLayerRef.current;
     if (!group) return;
@@ -133,24 +127,53 @@ export default function LeafletMapAdapter({
       for (const v of volcanoes) {
         const isSumbar = ["MAR", "TAL", "TAN", "KER"].includes(v.code);
         const color = volcanoColor(v.statusLevel);
+
+        if (isSumbar) {
+          L.circleMarker([v.lat, v.lon], {
+            radius: 17,
+            color: color,
+            weight: 1.5,
+            opacity: 0.45,
+            fillColor: color,
+            fillOpacity: 0.2,
+            interactive: false,
+          }).addTo(group);
+        }
+
         const marker = L.circleMarker([v.lat, v.lon], {
-          radius: isSumbar ? 10 : 6,
+          radius: isSumbar ? 8 : 5,
           color: "#ffffff",
           weight: isSumbar ? 2.5 : 1.5,
           fillColor: color,
-          fillOpacity: 0.92,
+          fillOpacity: 0.96,
         });
-        const rek = v.rekomendasi ? `<p style="margin-top:6px;font-size:11px;color:#334155">${escapeHtml(v.rekomendasi.slice(0, 220))}${v.rekomendasi.length > 220 ? "..." : ""}</p>` : "";
+
+        if (isSumbar) {
+          marker.bindTooltip(escapeHtml(v.name), {
+            permanent: true,
+            direction: "right",
+            offset: [10, 0],
+            className:
+              "!bg-white/92 !border !border-[#E6E4DF] !rounded-md !px-1.5 !py-0.5 !shadow-sm !text-[#141417] !font-semibold !text-[11px]",
+          });
+        }
+
+        const rek = v.rekomendasi
+          ? `<p style="margin-top:6px;font-size:11px;color:#3f3f46;line-height:1.45">${escapeHtml(
+              v.rekomendasi.slice(0, 220)
+            )}${v.rekomendasi.length > 220 ? "..." : ""}</p>`
+          : "";
+
         marker.bindPopup(`
-          <div style="min-width:220px;font-family:sans-serif">
-            <div style="font-weight:700;font-size:13px">G. ${escapeHtml(v.name)} (${escapeHtml(v.code)})</div>
-            <div style="font-size:11px;color:#475569">${escapeHtml(v.kab || "")} ${escapeHtml(v.prov || "")}</div>
-            <div style="margin-top:4px;display:inline-block;padding:2px 6px;border-radius:4px;background:${color};color:#fff;font-size:11px;font-weight:600">
+          <div style="min-width:230px;font-family:sans-serif">
+            <div style="font-weight:700;font-size:13px;color:#141417">G. ${escapeHtml(v.name)} (${escapeHtml(v.code)})</div>
+            <div style="font-size:11px;color:#64646e">${escapeHtml(v.kab || "")} ${escapeHtml(v.prov || "")}</div>
+            <div style="margin-top:5px;display:inline-block;padding:2px 8px;border-radius:6px;background:${color};color:#fff;font-size:11px;font-weight:600">
               ${escapeHtml(v.statusText)}
             </div>
-            <div style="font-size:10px;color:#64748b;margin-top:2px">Berlaku sejak: ${escapeHtml(v.statusSince || "-")}</div>
+            <div style="font-size:10px;color:#71717a;margin-top:4px">Berlaku sejak: ${escapeHtml(v.statusSince || "-")}</div>
             ${rek}
-            <div style="margin-top:6px;font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:4px">
+            <div style="margin-top:7px;font-size:10px;color:#71717a;border-top:1px solid #eceae4;padding-top:5px">
               Sumber: MAGMA Indonesia, PVMBG
             </div>
           </div>
@@ -162,25 +185,22 @@ export default function LeafletMapAdapter({
     if (showQuakes) {
       for (const q of quakes) {
         if (q.lat === null || q.lon === null) continue;
-        const color = q.berpotensiTsunami ? "#9333ea" : "#2563eb";
+        const color = q.berpotensiTsunami ? "#dc2626" : "#d97706";
         const marker = L.circleMarker([q.lat, q.lon], {
-          radius: 7,
+          radius: 6,
           color: "#ffffff",
           weight: 1.5,
           fillColor: color,
-          fillOpacity: 0.85,
+          fillOpacity: 0.9,
         });
         marker.bindPopup(`
           <div style="min-width:210px;font-family:sans-serif">
-            <div style="font-weight:700;font-size:12px">Kajian Gempa (MAGMA)</div>
-            <div style="font-size:11px;margin-top:3px">${escapeHtml(q.judul)}</div>
-            <div style="font-size:11px;color:#1e293b;margin-top:4px">
+            <div style="font-weight:700;font-size:12px;color:#c85312">Kajian Gempa (MAGMA)</div>
+            <div style="font-size:11px;margin-top:3px;color:#141417">${escapeHtml(q.judul)}</div>
+            <div style="font-size:11px;color:#52525b;margin-top:4px">
               M ${q.magnitude ?? "-"} • Kedalaman ${q.kedalamanKm ?? "-"} km
             </div>
-            <div style="font-size:11px;font-weight:600;color:${q.berpotensiTsunami ? "#9333ea" : "#0f766e"}">
-              ${q.berpotensiTsunami ? "Kajian: Berpotensi Tsunami" : "Kajian: Tidak Berpotensi Tsunami"}
-            </div>
-            <div style="font-size:10px;color:#64748b;margin-top:4px">Peringatan tsunami resmi hanya dari BMKG.</div>
+            <div style="font-size:10px;color:#71717a;margin-top:4px">Peringatan tsunami resmi hanya dari BMKG.</div>
           </div>
         `);
         marker.addTo(group);
@@ -191,48 +211,24 @@ export default function LeafletMapAdapter({
       for (const gm of groundMovements) {
         if (gm.lat === null || gm.lon === null) continue;
         const marker = L.circleMarker([gm.lat, gm.lon], {
-          radius: 7,
+          radius: 6,
           color: "#ffffff",
           weight: 1.5,
-          fillColor: "#854d0e",
-          fillOpacity: 0.85,
-        });
-        marker.bindPopup(`
-          <div style="min-width:200px;font-family:sans-serif">
-            <div style="font-weight:700;font-size:12px">Gerakan Tanah (MAGMA)</div>
-            <div style="font-size:11px;margin-top:3px">${escapeHtml(gm.judul)}</div>
-            <div style="font-size:10px;color:#64748b;margin-top:4px">${escapeHtml(gm.localDatetime || "-")}</div>
-          </div>
-        `);
-        marker.addTo(group);
-      }
-    }
-
-    if (showShelters) {
-      for (const s of shelters) {
-        const marker = L.circleMarker([s.lat, s.lng], {
-          radius: 6,
-          color: "#0f172a",
-          weight: 1.5,
-          fillColor: "#14b8a6",
+          fillColor: "#b45309",
           fillOpacity: 0.9,
         });
         marker.bindPopup(`
-          <div style="min-width:210px;font-family:sans-serif">
-            <div style="font-weight:700;font-size:12px">TES / Shelter: ${escapeHtml(s.name)}</div>
-            <div style="font-size:11px;color:#334155">${escapeHtml(s.type)}</div>
-            <div style="font-size:11px;color:#475569;margin-top:2px">${escapeHtml(s.address)}</div>
-            <div style="font-size:10px;color:#b45309;margin-top:5px;border-top:1px solid #e2e8f0;padding-top:4px">
-              Bukan data MAGMA (${escapeHtml(s.source)}, verifikasi ${escapeHtml(s.verifiedAt)}). Kondisi fisik tidak terpantau real-time.
-            </div>
+          <div style="min-width:200px;font-family:sans-serif">
+            <div style="font-weight:700;font-size:12px;color:#b45309">Gerakan Tanah (MAGMA)</div>
+            <div style="font-size:11px;margin-top:3px;color:#141417">${escapeHtml(gm.judul)}</div>
+            <div style="font-size:10px;color:#71717a;margin-top:4px">${escapeHtml(gm.localDatetime || "-")}</div>
           </div>
         `);
         marker.addTo(group);
       }
     }
-  }, [volcanoes, quakes, groundMovements, shelters, showVolcanoes, showQuakes, showGroundMovements, showShelters]);
+  }, [volcanoes, quakes, groundMovements, showVolcanoes, showQuakes, showGroundMovements]);
 
-  // Pin koordinat terpilih untuk Cek Risiko Lokasi Saya
   useEffect(() => {
     const group = pickedLayerRef.current;
     if (!group) return;
@@ -240,14 +236,14 @@ export default function LeafletMapAdapter({
     if (!selectedCoord) return;
 
     const pin = L.circleMarker([selectedCoord.lat, selectedCoord.lng], {
-      radius: 11,
-      color: "#0284c7",
-      weight: 3,
-      fillColor: "#38bdf8",
-      fillOpacity: 0.45,
+      radius: 10,
+      color: "#c85312",
+      weight: 2.5,
+      fillColor: "#e86c24",
+      fillOpacity: 0.35,
     });
     pin.bindPopup(
-      `<div style="font-family:sans-serif;font-size:12px"><b>Lokasi Terpilih</b><br/>${selectedCoord.lat}, ${selectedCoord.lng}</div>`
+      `<div style="font-family:sans-serif;font-size:12px;color:#141417"><b>Titik Analisis Zona</b><br/>${selectedCoord.lat}, ${selectedCoord.lng}</div>`
     );
     pin.addTo(group);
   }, [selectedCoord]);
@@ -255,7 +251,7 @@ export default function LeafletMapAdapter({
   return (
     <div
       ref={containerRef}
-      className={`w-full ${heightClassName} rounded-xl border border-slate-700/70 bg-slate-900 z-0`}
+      className={`siaga-light-map w-full ${heightClassName} rounded-2xl border border-[#E6E4DF] z-0`}
     />
   );
 }

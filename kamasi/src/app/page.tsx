@@ -1,5 +1,5 @@
-import PublicSituationView from "@/components/dashboard/PublicSituationView";
+import CommandHubView from "@/components/command/CommandHubView";
 
 export default function HomePage() {
-  return <PublicSituationView />;
+  return <CommandHubView />;
 }

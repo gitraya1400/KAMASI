@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+uploads
+data/kamasi.db*
+.env
+.env.local
+npm-debug.log*

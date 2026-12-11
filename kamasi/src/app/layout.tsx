@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/components/auth/AuthContext";
 import Navbar from "@/components/layout/Navbar";
 
 const geistSans = Geist({
@@ -14,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KAMASI — Kabar MAGMA Siaga (Sumatera Barat)",
+  title: "SIAGA OPS — Jalur Cepat Tindak Lanjut Mitigasi Bencana Geologi",
   description:
-    "Platform pendamping kebencanaan geologi berbasis API resmi MAGMA PVMBG: cek zona bahaya lokasi, status gunung api, cek kabar anti-hoaks, dan eskalasi terverifikasi.",
+    "Sistem informasi dan pendukung keputusan operasional antara ESDM (PVMBG/Pos PGA), Pemerintah Daerah, serta Relawan & Komunitas berbasis MAGMA Open API v2.",
 };
 
 export default function RootLayout({
@@ -25,16 +26,27 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-slate-950 text-slate-100">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <footer className="border-t border-slate-800 bg-slate-950 py-4 px-4 text-center text-xs text-slate-500">
-          KAMASI (Kabar MAGMA Siaga) • Sumber data kebencanaan: MAGMA Indonesia, PVMBG • Kamasi bukan kanal peringatan resmi PVMBG.
-        </footer>
+    <html lang="id">
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased siaga-bg text-[#141417] min-h-screen flex flex-col`}
+      >
+        <AuthProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <footer className="border-t border-[#E6E4DF] bg-white py-4 text-xs text-[#64646E] no-print">
+            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
+              <div>
+                <span className="font-semibold text-[#141417]">SIAGA OPS</span> • Sumber data kebencanaan:{" "}
+                <span className="font-medium text-[#27272A]">
+                  MAGMA Indonesia, PVMBG (Badan Geologi, Kementerian ESDM)
+                </span>
+              </div>
+              <div>
+                SIAGA OPS bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status bencana.
+              </div>
+            </div>
+          </footer>
+        </AuthProvider>
       </body>
     </html>
   );
