@@ -1,52 +1,130 @@
-# KAMASI — Kabar MAGMA Siaga
+# SIAGA OPS
 
-> **Satu pintu informasi geohazard, cek kabar anti-hoaks, dan eskalasi keselamatan Sumatera Barat berbasis API resmi MAGMA Indonesia (PVMBG).**
+**Jalur cepat tindak lanjut rekomendasi mitigasi bencana geologi.** Rekomendasi resmi PVMBG dari MAGMA Indonesia diteruskan ke kontak pemerintah daerah. Konfirmasinya dilacak (diterima → ditindaklanjuti → selesai) dan dieskalasi bila terlambat. Relawan dihubungkan lewat tugas yang aman dari zona larangan.
 
-## 1. Permasalahan yang Diselesaikan
-Sumatera Barat menghadapi risiko geologi multidimensi (gunung api aktif seperti Marapi, Talang, Tandikat, Kerinci; gempa megathrust/sesar darat; tsunami pesisir; dan banjir lahar dingin/*galodo*). Informasi resmi sudah tersedia di **MAGMA Indonesia (PVMBG)**, tetapi sering tidak sampai ke warga dalam bentuk yang cepat dan kontekstual, sehingga memicu:
-- Warga tidak tahu rumahnya berada di zona bahaya dan tidak memahami level/rekomendasi gunung api;
-- Hoaks dan video lama viral di WhatsApp saat krisis;
-- Pendataan korban pascabencana lambat dan wilayah terisolasi berisiko luput dari penyisiran.
+> SIAGA OPS **bukan kanal peringatan resmi** dan tidak menerbitkan atau mengubah status bencana. Sumber data kebencanaan: **MAGMA Indonesia, PVMBG (Badan Geologi, Kementerian ESDM)**. Akun, kontak, dan laporan di demo ini berlabel **SIMULASI**.
 
-## 2. Fitur Utama (Hulu → Tengah → Hilir)
-- **Situasi & Peta Geohazard Sumbar (`/`)**: status 4 gunung api Sumbar (salinan verbatim PVMBG), peta interaktif **Leaflet + OpenStreetMap** (dengan arsitektur adapter siap migrasi ke **Mapbox**), **Cek Risiko Lokasi Saya (H1)** via `my-location` + TES Padang terdekat, serta feed VEN, VONA, kajian gempa/tsunami, gerakan tanah, laporan khusus/klarifikasi hoaks, rekomendasi teknis (`rektek`), dan **Barometer Klaim (L5)**.
-- **Simulator Kamasi (`/simulator`)**: antarmuka percakapan ala WhatsApp (`ChannelAdapter`) dengan menu interaktif, **Cek Kabar Rule-Based (T1)** lengkap dengan **Kartu Bukti PNG (1080×1350)** siap sebar (*counter-forward*), langganan **Pantau (H5)**, panduan **Siap Siaga (H3)**, dan form **Safety Check-in (L2)** berlabel `SIMULASI`.
-- **Ruang Kerja Staf (`/dashboard`)**: autentikasi wajib (`scrypt` + HMAC cookie session) & RBAC untuk:
-  - **Relawan (`scope_kab`)**: antrean verifikasi lapangan, pencatatan kondisi akses jalan (`Lancar` / `Terbatas` / `Terputus`), dan unggah foto bukti tervalidasi (*magic bytes* JPEG/PNG ≤ 5 MB).
-  - **Admin Pemerintah**: hanya melihat data terverifikasi operasional, memantau **Coverage Gap BPS × MAGMA** untuk mendeteksi kecamatan sunyi sinyal (**Prioritas Tim Sisir**), **Skor Prioritas Transparan** dengan 5 slider uji sensitivitas bobot, tindak lanjut resmi, ekspor CSV, dan **Audit Trail**.
-- **Metodologi & Kepatuhan (`/metodologi`)**: dokumentasi rumus, pemakaian endpoint MAGMA, dan catatan tata kelola data.
+Dibuat untuk MAGMA API Hackathon 2026.
 
-## 3. Pemanfaatan API MAGMA & Proxy Keamanan
-- Seluruh permintaan ke `vsi.esdm.go.id` berjalan **di sisi server** (`src/lib/magma/` & Route Handlers `/api/**`).
-- **Login Guard**: token disimpan di database SQLite (`api_credentials`), login dibatasi maksimal 1×/jam.
-- **Rate Limiter & Cache**: pembatasan ≤ 40 req/menit & ≤ 4.500 req/hari pada `/api/v2/**`, *circuit breaker* otomatis pada HTTP 429/5xx, serta cache lokal (`mylocation_cache` 4 desimal TTL 7 hari).
-- **Mode Snapshot (`DATA_MODE=snapshot`)**: memuat snapshot resmi Postman MAGMA di `data/snapshot/magma_snapshot.json` sehingga aplikasi tetap berfungsi penuh dan patuh aturan atribusi meskipun kredensial dinonaktifkan pasca-masa pengembangan.
+**Cakupan: seluruh Indonesia.**
+- 69 gunung api yang dipantau PVMBG, ditambah kejadian gerakan tanah dan kajian gempa di semua provinsi.
+- Wilayah: 34 provinsi, 514 kab/kota, 7.061 kecamatan, dengan kode BPS.
+- Penduduk per kecamatan diambil dari WorldPop 2026 (ESTIMASI).
+- Penduduk per kelas KRB dihitung dari titik sampel MAGMA (ESTIMASI).
+- Setiap kab/kota dan provinsi punya kontak SIMULASI.
+- Akun demo untuk masuk ada di Sumatera Barat.
+- Sumber data dan caranya: [`data/gazetteer/README.md`](data/gazetteer/README.md).
 
-## 4. Arsitektur Peta (Leaflet sekarang, Mapbox di masa depan)
-Komponen peta dibungkus di balik kontrak tunggal `GeohazardMapProps` (`src/components/map/types.ts`):
-- `NEXT_PUBLIC_MAP_PROVIDER=leaflet` (default aktif, 100% open source BSD-2/ODbL).
-- `NEXT_PUBLIC_MAP_PROVIDER=mapbox` mengarah ke `MapboxMapAdapter.tsx` untuk migrasi mudah di masa mendatang tanpa mengubah komponen dashboard/halaman.
+---
 
-## 5. Petunjuk Instalasi & Menjalankan Lokal
-1. Salin konfigurasi contoh:
-   ```bash
-   cp .env.example .env.local
-   ```
-2. Pastikan `DATA_MODE=snapshot` (untuk demo aman tanpa kredensial) atau isi `MAGMA_APP_ID` dan `MAGMA_SECRET_KEY` lalu ubah `DATA_MODE=live`.
-3. Pasang dependensi & jalankan aplikasi:
-   ```bash
-   npm install --legacy-peer-deps
-   npm run dev
-   ```
-4. Buka `http://localhost:3000`.
+## Halaman dan peran
 
-### Akun Demo Ruang Kerja Staf (`/dashboard`)
-- Relawan Agam & Bukittinggi: `relawan.agam@kamasi.local`
-- Relawan Tanah Datar & Padang: `relawan.td@kamasi.local`
-- Admin Pemerintah Sumbar: `pemerintah.sumbar@kamasi.local`
-- Kata sandi default dev (lihat `DEMO_STAFF_PASSWORD` di `.env.example` / `.env.local`).
+| Halaman | Rute | Peran | Isi |
+|---|---|---|---|
+| Masuk | `/masuk` | Semua | Pilih peran demo (satu klik) atau masuk dengan email |
+| Peta & Antrean | `/peta` | ESDM (semua wilayah), Pemda (wilayahnya + aksi) | Peta berwarna menurut prioritas, antrean terurut, kartu lima unsur, tombol T1/T2/T3, ringkasan 1 halaman |
+| Penugasan | `/penugasan` | Pemda | Buat tugas relawan dengan cek zona larangan, pesan WhatsApp (`wa.me`) |
+| Dasbor | `/dasbor` | ESDM, Pemda | Waktu tindak lanjut T0→T3, peringkat wilayah, verifikasi laporan; tab **Bukti** (ESDM): aturan usulan B dan uji mundur |
+| Portal Relawan | `/relawan` | Relawan (HP) | Tugas aktif, batas zona, laporan lapangan dengan foto (EXIF dihapus) |
+| Pengaturan | `/admin` | Admin | Kontak daerah, wilayah & nomor WA, batas waktu τ, jejak audit + ekspor CSV |
 
-## 6. Atribusi & Disclaimer Wajib
-- **Sumber data kebencanaan:** MAGMA Indonesia, PVMBG (Badan Geologi — Kementerian ESDM).
-- **Peta dasar:** © OpenStreetMap contributors.
-- **Disclaimer:** Kamasi **bukan kanal peringatan resmi PVMBG**. Seluruh status gunung api disalin langsung dari MAGMA tanpa penafsiran ulang. Data demo pada modul Hilir bersifat **SIMULASI** dan diberi label eksplisit.
+`/` mengarahkan ke `/masuk` atau ke halaman utama sesuai peran.
+
+## Menjalankan dengan Docker (disarankan)
+
+Butuh Docker Desktop / Docker Engine dengan Compose v2.
+
+```bash
+cd kamasi
+cp .env.example .env.local      # ganti AUTH_SECRET dan PHONE_PEPPER dengan string acak
+docker compose up --build
+```
+
+Buka <http://localhost:3000>, lalu pilih peran di halaman **Masuk**.
+
+- Basis data PostgreSQL 16 + PostGIS dibuat otomatis (port host `5433`). Saat pertama kali jalan, aplikasi mengisi data dari snapshot MAGMA dan data demo SIMULASI.
+- Bawaan `DATA_MODE=snapshot`: tidak perlu kredensial MAGMA dan tidak memanggil API MAGMA.
+- `DEMO_QUICK_LOGIN=true` di `.env.example` menyalakan masuk satu klik di dalam Docker. Isi `false` untuk penggunaan sungguhan.
+
+## Menjalankan untuk pengembangan
+
+Butuh Node.js 20 atau 22.
+
+```bash
+cd kamasi
+cp .env.example .env.local
+docker compose up -d postgres    # hanya basis data
+npm install
+npm run dev
+```
+
+## Akun demo (SIMULASI)
+
+Sandi semua akun: nilai `DEMO_STAFF_PASSWORD` di `.env.local` (bawaan `siaga-ops-2026`). Di halaman Masuk cukup klik kartu peran.
+
+| Peran | Email | Wilayah kerja |
+|---|---|---|
+| ESDM | `esdm.pvmbg@siagaops.local` | Semua wilayah |
+| Pemda | `pemda.agam@siagaops.local` | Agam, Bukittinggi, Padang Panjang |
+| Pemda | `pemda.tanahdatar@siagaops.local` | Tanah Datar, Padang, Solok, Solok Selatan |
+| Relawan | `relawan.agam@siagaops.local` | Agam, Bukittinggi |
+| Relawan | `relawan.td@siagaops.local` | Tanah Datar, Padang Panjang |
+| Relawan | `relawan.padang@siagaops.local` | Padang |
+| Relawan | `relawan.sumbar@siagaops.local` | Agam, Solok, Tanah Datar, Bukittinggi, Padang, Padang Panjang |
+| Admin | `admin@siagaops.local` | — |
+
+Data demo bisa diulang dari awal lewat tombol **Demo → Ulang skenario** (peran ESDM). Data MAGMA dan jejak audit tidak ikut terhapus.
+
+## Data MAGMA: snapshot dan live
+
+| Mode | Perilaku |
+|---|---|
+| `DATA_MODE=snapshot` (bawaan) | Membaca `data/snapshot/magma_snapshot.json` (diambil 12 Des 2026 06.26 UTC dari MAGMA Open API v2). Demo stabil tanpa login ke MAGMA |
+| `DATA_MODE=live` | Isi `MAGMA_APP_ID` dan `MAGMA_SECRET_KEY` di `.env.local`. Worker memanggil API sesuai jadwal, mendeteksi perubahan, dan membentuk lembar baru. Login MAGMA maksimal 1×/jam; batas lokal 40 permintaan/menit dan 4.500/hari |
+
+Memperbarui snapshot (mode live, peran ESDM/Admin): `POST /api/admin/snapshot`. Berkas lama disimpan sebagai `magma_snapshot.<tanggal>.bak.json` (diabaikan git).
+
+## Pengujian
+
+```bash
+npm test             # uji unit: aturan usulan B (termasuk uji mutasi), uji mundur, statistik
+npm run test:e2e     # uji ujung-ke-ujung terhadap server yang sedang berjalan (bawaan http://localhost:3000)
+npm run lint
+```
+
+`test:e2e` memeriksa akses per peran, cakupan wilayah, urutan antrean, penolakan origin asing dan isian salah, guardrail zona, aturan usulan B, dan ekspor audit. Uji ini hanya membaca data; yang tertinggal hanya catatan "Masuk (demo)" di jejak audit. Atur alamat lain dengan `TEST_BASE_URL`.
+
+## Dokumentasi
+
+| Dokumen | Isi |
+|---|---|
+| [`docs/METODOLOGI.md`](docs/METODOLOGI.md) | Rekomendasi A/B, skor R/L/V, guardrail zona, pengukuran M1–M6 dan hasilnya, keterbatasan |
+| [`docs/API_USAGE_MAGMA.md`](docs/API_USAGE_MAGMA.md) | Endpoint MAGMA yang dipakai, jadwal, kuota, cache |
+| [`docs/PIPELINE_DATA.md`](docs/PIPELINE_DATA.md) | Alur data dari MAGMA sampai lembar dan eskalasi |
+| [`docs/DATABASE.md`](docs/DATABASE.md) | Rancangan basis data dan aturan akses |
+| [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) | Kontrol keamanan dan hasil pemeriksaan dependensi |
+| [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) | Pustaka, layanan, dan dataset beserta lisensinya |
+| [`docs/AI_USAGE.md`](docs/AI_USAGE.md) | Penggunaan asisten AI selama pengembangan |
+
+## Struktur kode
+
+```
+kamasi/
+├─ src/app/            halaman (masuk, peta, penugasan, dasbor, relawan, admin) dan API (/api/**)
+├─ src/components/     komponen per halaman + komponen bersama (ui/)
+├─ src/lib/magma/      klien MAGMA (token, kuota, pemutus sirkuit), ekspor snapshot
+├─ src/lib/pipeline/   worker terjadwal dan deteksi perubahan → lembar
+├─ src/lib/siagaops/   skor R/L/V, ekstraktor rekomendasi, matriks Permen ESDM 15/2011
+├─ src/lib/ops/        antrean, eskalasi τ, zona, penugasan, pesan WA, audit, admin
+├─ src/lib/eval/       pemeriksa aturan usulan B, uji mundur, set uji emas
+├─ data/               snapshot MAGMA, gazetteer, data uji mundur, kandidat uji emas
+├─ db/                 skema PostgreSQL/PostGIS
+├─ scripts/            pembuat kandidat & pengimpor label uji emas
+└─ tests/              uji unit dan uji ujung-ke-ujung
+```
+
+## Atribusi dan lisensi
+
+- Data kebencanaan geologi: **MAGMA Indonesia, PVMBG** (Badan Geologi, Kementerian ESDM).
+- Peta dasar: © OpenStreetMap contributors (ODbL).
+- Lisensi kode: **belum ditetapkan**. Menunggu arahan panitia (MIT atau Apache-2.0).
