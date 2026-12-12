@@ -1,0 +1,84 @@
+{
+  "kejadian": {
+    "id": "gempa-flores-2026-08-15",
+    "nama": "Gempa Flores, NTT",
+    "waktu_utc": "2026-08-14T21:58:21Z",
+    "waktu_lokal": "15 Agustus 2026, 05.58 WITA",
+    "magnitudo": 7.8,
+    "jenis_magnitudo": "Mww (katalog USGS; teks USGS dan media menyebut M7,7)",
+    "episentrum": { "lat": -8.3358, "lon": 121.3446, "kedalaman_km": 10 },
+    "sumber": {
+      "label": "USGS, event us6000tkt2",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000tkt2"
+    }
+  },
+  "kebenaran_dasar": [
+    {
+      "id": "bnpb-2026-08-24",
+      "label": "Penguncian data sementara BNPB per 24 Agustus 2026",
+      "tanggal_data": "2026-08-24",
+      "status_sumber": "sementara",
+      "sumber": "BNPB (Plt. Kapusdatinkom Berton SP Panjaitan) via ANTARA, 27 Agustus 2026",
+      "url": "https://www.antaranews.com/berita/5713387/bnpb-percepat-rehab-rekon-rumah-rusak-karena-gempa-di-flores-ntt",
+      "catatan": "Per kabupaten hanya RB/RS/RR; total per kabupaten = RB+RS+RR (jumlahnya cocok dengan total 77.912). Angka sama di Suara Sikka dan Koran Jakarta.",
+      "baris": {
+        "5319": { "rb": 6833, "rs": 4996, "rr": 6973 },
+        "5310": { "rb": 6360, "rs": 5196, "rr": 5552 },
+        "5315": { "rb": 3732, "rs": 2014, "rr": 5067 },
+        "5316": { "rb": 3218, "rs": 1598, "rr": 4828 },
+        "5309": { "rb": 2256, "rs": 2116, "rr": 5190 },
+        "5308": { "rb": 1208, "rs": 1725, "rr": 4547 },
+        "5307": { "rb": 990, "rs": 892, "rr": 2621 }
+      }
+    },
+    {
+      "id": "bnpb-2026-08-22",
+      "label": "Data sementara BNPB hari ke-8 (22 Agustus 2026)",
+      "tanggal_data": "2026-08-22",
+      "status_sumber": "sementara",
+      "sumber": "BNPB via Technology Indonesia, 23 Agustus 2026",
+      "url": "https://technologyindonesia.id/bencana/hari-kedelapan-pascagempa-flores-bnpb-catat-53-971-rumah-rusak/",
+      "catatan": "Masih dalam verifikasi dan validasi; jumlah per kabupaten cocok dengan total 53.971.",
+      "baris": {
+        "5319": { "rb": 6713, "rs": 4496, "rr": 5830 },
+        "5310": { "rb": 3582, "rs": 2113, "rr": 1350 },
+        "5315": { "rb": 3334, "rs": 1438, "rr": 4630 },
+        "5316": { "rb": 1702, "rs": 560, "rr": 2567 },
+        "5309": { "rb": 1973, "rs": 1678, "rr": 4478 },
+        "5308": { "rb": 763, "rs": 870, "rr": 2320 },
+        "5307": { "rb": 939, "rs": 622, "rr": 2013 }
+      }
+    }
+  ],
+  "penduduk": {
+    "label": "Sensus Penduduk 2020 (BPS)",
+    "tahun": 2020,
+    "sumber": "BPS, Hasil SP2020, dikutip di artikel Wikipedia tiap kabupaten (sumber sekunder; cek ulang ke BPS)",
+    "url": "https://en.wikipedia.org/wiki/East_Manggarai_Regency"
+  },
+  "guncangan": {
+    "label": "MMI di ibu kota kabupaten menurut USGS PAGER",
+    "sumber": "USGS PAGER us6000tkt2 (ShakeMap versi 10, diproses 10 Sep 2026), cities.json",
+    "url": "https://earthquake.usgs.gov/product/losspager/us6000tkt2/us/1789050219172/json/cities.json",
+    "catatan": "Borong, Bajawa, dan Mbay tidak tercantum di daftar kota PAGER, sehingga MMI tiga kabupaten itu kosong dan dihitung sebagai rentang (menengah s.d. tinggi)."
+  },
+  "jarak": {
+    "label": "Jarak episentrum ke titik acuan kabupaten",
+    "sumber": "Dihitung (haversine) dari episentrum USGS ke koordinat artikel Wikipedia tiap kabupaten; titik acuan bukan titik berat wilayah",
+    "status": "estimasi"
+  },
+  "inarisk": {
+    "label": "Indeks Risiko Bencana Indonesia (IRBI) 2024",
+    "tersedia": false,
+    "catatan": "Skor per kabupaten belum diperoleh dari dokumen IRBI 2024 (BNPB); pembanding ini belum dijalankan."
+  },
+  "kabupaten": [
+    { "kode": "5315", "nama": "Manggarai Barat", "ibukota": "Labuan Bajo", "penduduk": 256317, "mmi": 4.897, "acuan": { "lat": -8.6448, "lon": 119.8828 } },
+    { "kode": "5310", "nama": "Manggarai", "ibukota": "Ruteng", "penduduk": 312855, "mmi": 7.611, "acuan": { "lat": -8.6127, "lon": 120.4626 } },
+    { "kode": "5319", "nama": "Manggarai Timur", "ibukota": "Borong", "penduduk": 275603, "mmi": null, "acuan": { "lat": -8.75, "lon": 120.6086 } },
+    { "kode": "5309", "nama": "Ngada", "ibukota": "Bajawa", "penduduk": 165254, "mmi": null, "acuan": { "lat": -8.6667, "lon": 121.0 } },
+    { "kode": "5316", "nama": "Nagekeo", "ibukota": "Mbay", "penduduk": 159732, "mmi": null, "acuan": { "lat": -8.8721, "lon": 121.2096 } },
+    { "kode": "5308", "nama": "Ende", "ibukota": "Ende", "penduduk": 270763, "mmi": 7.005, "acuan": { "lat": -8.8406, "lon": 121.6639 } },
+    { "kode": "5307", "nama": "Sikka", "ibukota": "Maumere", "penduduk": 321953, "mmi": 7.057, "acuan": { "lat": -8.6164, "lon": 122.2081 } }
+  ]
+}
