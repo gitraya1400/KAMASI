@@ -235,20 +235,34 @@ CREATE TABLE IF NOT EXISTS alert_events (
   detected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- =====================================================================
+-- Tabel operasional SIAGA OPS (lihat docs/DATABASE.md)
+-- Wilayah memakai kode BPS: kab_code (4 digit), kec_code (7 digit).
+-- Kolom *_name disimpan sebagai salinan tampilan.
+-- =====================================================================
+
 CREATE TABLE IF NOT EXISTS ops_users (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('esdm', 'pemda', 'relawan', 'admin')),
   institution TEXT NOT NULL,
-  scope_kab JSONB NOT NULL DEFAULT '[]'::jsonb,
+  wa_number TEXT,
   password_hash TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS wilayah_kerja (
+  user_id TEXT NOT NULL REFERENCES ops_users(id) ON DELETE CASCADE,
+  kab_code TEXT NOT NULL REFERENCES admin_areas(code),
+  PRIMARY KEY (user_id, kab_code)
 );
 
 CREATE TABLE IF NOT EXISTS wilayah_paparan (
   kec_code TEXT PRIMARY KEY,
   kec_name TEXT NOT NULL,
+  kab_code TEXT NOT NULL,
   kab_name TEXT NOT NULL,
   volcano_code TEXT,
   lat DOUBLE PRECISION NOT NULL,
@@ -278,7 +292,7 @@ CREATE TABLE IF NOT EXISTS lembar_rekomendasi (
   extracted_actions JSONB NOT NULL DEFAULT '[]'::jsonb,
   affected_areas JSONB NOT NULL DEFAULT '[]'::jsonb,
   t0_issued_at TIMESTAMPTZ NOT NULL,
-  sla_minutes INT NOT NULL DEFAULT 30,
+  berlaku_sampai TIMESTAMPTZ,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   is_simulation BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -286,22 +300,39 @@ CREATE TABLE IF NOT EXISTS lembar_rekomendasi (
 
 CREATE TABLE IF NOT EXISTS kontak_daerah (
   id TEXT PRIMARY KEY,
+  kab_code TEXT NOT NULL REFERENCES admin_areas(code),
   kab_name TEXT NOT NULL,
+  kec_code TEXT,
   kec_name TEXT,
   jabatan TEXT NOT NULL,
   instansi TEXT NOT NULL,
   channel TEXT NOT NULL DEFAULT 'in_app',
+  user_id TEXT REFERENCES ops_users(id) ON DELETE SET NULL,
   escalation_level INT NOT NULL DEFAULT 1,
+  eskalasi_ke_id TEXT REFERENCES kontak_daerah(id) ON DELETE SET NULL,
   hazard_scope JSONB NOT NULL DEFAULT '["VOLCANO","GROUNDMOVE","QUAKE"]'::jsonb,
   active BOOLEAN NOT NULL DEFAULT TRUE,
   is_simulation BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS pengaturan_tau (
+  id BIGSERIAL PRIMARY KEY,
+  hazard_type TEXT NOT NULL CHECK (hazard_type IN ('VOLCANO', 'GROUNDMOVE', 'QUAKE')),
+  kab_code TEXT REFERENCES admin_areas(code),
+  tau_menit INT NOT NULL CHECK (tau_menit BETWEEN 5 AND 10080),
+  atas_arahan TEXT NOT NULL CHECK (atas_arahan IN ('ESDM', 'Pemda')),
+  diubah_oleh TEXT NOT NULL,
+  diubah_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  is_simulation BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pengaturan_tau ON pengaturan_tau (hazard_type, COALESCE(kab_code, '*'));
+
 CREATE TABLE IF NOT EXISTS pengiriman_konfirmasi (
   id TEXT PRIMARY KEY,
   lembar_id TEXT NOT NULL REFERENCES lembar_rekomendasi(id) ON DELETE CASCADE,
   kontak_id TEXT NOT NULL REFERENCES kontak_daerah(id) ON DELETE CASCADE,
+  kab_code TEXT NOT NULL,
   kab_name TEXT NOT NULL,
   kec_code TEXT,
   kec_name TEXT,
@@ -313,11 +344,13 @@ CREATE TABLE IF NOT EXISTS pengiriman_konfirmasi (
   t2_action_note TEXT,
   t3_completed_at TIMESTAMPTZ,
   t3_completion_note TEXT,
+  penanggung_jawab TEXT,
   kendala_note TEXT,
   status TEXT NOT NULL DEFAULT 'terkirim' CHECK (status IN ('terkirim', 'diterima', 'ditindaklanjuti', 'selesai', 'kendala', 'eskalasi')),
-  sla_minutes INT NOT NULL DEFAULT 30,
+  tau_menit INT NOT NULL DEFAULT 30,
+  pengingat_at TIMESTAMPTZ,
   escalated_at TIMESTAMPTZ,
-  escalated_to TEXT,
+  eskalasi_ke_kontak_id TEXT REFERENCES kontak_daerah(id) ON DELETE SET NULL,
   confirmed_by TEXT,
   is_simulation BOOLEAN NOT NULL DEFAULT TRUE,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -326,9 +359,11 @@ CREATE TABLE IF NOT EXISTS pengiriman_konfirmasi (
 
 CREATE TABLE IF NOT EXISTS laporan_lapangan (
   id TEXT PRIMARY KEY,
-  lembar_id TEXT REFERENCES lembar_rekomendasi(id) ON DELETE SET NULL,
-  reporter_email TEXT NOT NULL,
+  reporter_id TEXT NOT NULL REFERENCES ops_users(id),
   reporter_name TEXT NOT NULL,
+  lembar_id TEXT REFERENCES lembar_rekomendasi(id) ON DELETE SET NULL,
+  penugasan_id TEXT,
+  kab_code TEXT NOT NULL,
   kab_name TEXT NOT NULL,
   kec_code TEXT NOT NULL,
   kec_name TEXT NOT NULL,
@@ -341,33 +376,65 @@ CREATE TABLE IF NOT EXISTS laporan_lapangan (
   urgency TEXT NOT NULL DEFAULT 'sedang' CHECK (urgency IN ('rendah', 'sedang', 'tinggi')),
   photo_path TEXT,
   photo_consent BOOLEAN NOT NULL DEFAULT FALSE,
-  verification_status TEXT NOT NULL DEFAULT 'belum_terverifikasi' CHECK (verification_status IN ('belum_terverifikasi', 'terverifikasi', 'ditolak', 'butuh_evaluasi_pvmbg')),
-  verified_by TEXT,
-  verified_role TEXT,
-  verification_note TEXT,
-  verified_at TIMESTAMPTZ,
-  needs_action BOOLEAN NOT NULL DEFAULT TRUE,
+  status_teknis TEXT NOT NULL DEFAULT 'belum' CHECK (status_teknis IN ('belum', 'terverifikasi', 'ditolak', 'perlu_evaluasi_pvmbg')),
+  teknis_oleh TEXT,
+  teknis_at TIMESTAMPTZ,
+  teknis_catatan TEXT,
+  status_kebutuhan TEXT NOT NULL DEFAULT 'belum' CHECK (status_kebutuhan IN ('belum', 'terverifikasi', 'ditolak')),
+  kebutuhan_oleh TEXT,
+  kebutuhan_at TIMESTAMPTZ,
+  kebutuhan_catatan TEXT,
   is_simulation BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS kolaborasi_tugas (
+CREATE TABLE IF NOT EXISTS tugas_relawan (
   id TEXT PRIMARY KEY,
   lembar_id TEXT REFERENCES lembar_rekomendasi(id) ON DELETE SET NULL,
   laporan_id TEXT REFERENCES laporan_lapangan(id) ON DELETE SET NULL,
+  kab_code TEXT NOT NULL,
   kab_name TEXT NOT NULL,
-  kec_name TEXT NOT NULL,
-  title TEXT NOT NULL,
-  action_category TEXT NOT NULL,
-  description TEXT NOT NULL,
-  needed_volunteers INT NOT NULL DEFAULT 5,
-  prohibited_zone_guard TEXT NOT NULL,
-  opened_by TEXT NOT NULL,
+  kec_code TEXT,
+  kec_name TEXT,
+  lat DOUBLE PRECISION,
+  lon DOUBLE PRECISION,
+  judul TEXT NOT NULL,
+  kategori TEXT NOT NULL,
+  deskripsi_tugas TEXT NOT NULL,
+  kebutuhan_relawan INT NOT NULL DEFAULT 3 CHECK (kebutuhan_relawan BETWEEN 1 AND 200),
+  zona_krb TEXT,
+  zona_sumber TEXT CHECK (zona_sumber IN ('magma', 'estimasi')),
+  di_zona_larangan BOOLEAN NOT NULL DEFAULT FALSE,
+  alasan_larangan TEXT,
+  dibuat_oleh TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'dibuka' CHECK (status IN ('dibuka', 'berjalan', 'selesai', 'ditutup')),
-  offers JSONB NOT NULL DEFAULT '[]'::jsonb,
   is_simulation BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS penugasan (
+  id TEXT PRIMARY KEY,
+  tugas_id TEXT NOT NULL REFERENCES tugas_relawan(id) ON DELETE CASCADE,
+  relawan_id TEXT NOT NULL REFERENCES ops_users(id) ON DELETE CASCADE,
+  asal TEXT NOT NULL CHECK (asal IN ('tawaran_relawan', 'dipilih_pemda')),
+  status TEXT NOT NULL CHECK (status IN ('ditawarkan', 'diminta', 'diterima', 'ditolak_pemda', 'ditolak_relawan', 'berjalan', 'selesai')),
+  catatan_relawan TEXT,
+  diputuskan_oleh TEXT,
+  diputuskan_at TIMESTAMPTZ,
+  progres_catatan TEXT,
+  progres_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (tugas_id, relawan_id)
+);
+
+CREATE TABLE IF NOT EXISTS pesan_wa (
+  id BIGSERIAL PRIMARY KEY,
+  penugasan_id TEXT NOT NULL REFERENCES penugasan(id) ON DELETE CASCADE,
+  isi_pesan TEXT NOT NULL,
+  tautan_wa TEXT NOT NULL,
+  dibuat_oleh TEXT NOT NULL,
+  dibuat_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS skor_snapshot (
@@ -375,13 +442,38 @@ CREATE TABLE IF NOT EXISTS skor_snapshot (
   lembar_id TEXT,
   kec_code TEXT NOT NULL,
   pintu INT NOT NULL,
-  z_score DOUBLE PRECISION NOT NULL,
-  e_score DOUBLE PRECISION NOT NULL,
-  l_score DOUBLE PRECISION NOT NULL,
-  v_score DOUBLE PRECISION NOT NULL,
-  total_score DOUBLE PRECISION NOT NULL,
-  weights_json JSONB NOT NULL,
-  computed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  x_paparan DOUBLE PRECISION NOT NULL,
+  r_norm DOUBLE PRECISION NOT NULL,
+  r_tingkat TEXT NOT NULL CHECK (r_tingkat IN ('tinggi', 'sedang', 'rendah')),
+  l_keterlambatan DOUBLE PRECISION NOT NULL,
+  v_ada BOOLEAN NOT NULL,
+  skala_sk JSONB NOT NULL,
+  jangkar JSONB NOT NULL,
+  dihitung_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS uji_mundur_dampak (
+  id BIGSERIAL PRIMARY KEY,
+  kejadian TEXT NOT NULL,
+  kab_name TEXT NOT NULL,
+  rumah_rusak INT,
+  penduduk INT,
+  intensitas_guncangan DOUBLE PRECISION,
+  jarak_episentrum_km DOUBLE PRECISION,
+  skor_inarisk DOUBLE PRECISION,
+  sumber TEXT NOT NULL,
+  tanggal_data DATE NOT NULL,
+  status_sumber TEXT NOT NULL CHECK (status_sumber IN ('terverifikasi', 'sementara', 'simulasi'))
+);
+
+CREATE TABLE IF NOT EXISTS uji_emas_klausa (
+  id BIGSERIAL PRIMARY KEY,
+  volcano_code TEXT NOT NULL,
+  noticenumber TEXT,
+  klausa TEXT NOT NULL,
+  label_kategori INT NOT NULL CHECK (label_kategori BETWEEN 1 AND 7),
+  label_radius_km DOUBLE PRECISION,
+  dilabeli_oleh TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS audit_logs (
@@ -396,6 +488,17 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Audit log hanya bisa ditambah (append-only)
+CREATE OR REPLACE FUNCTION audit_logs_append_only() RETURNS trigger AS $fn$
+BEGIN
+  RAISE EXCEPTION 'audit_logs bersifat append-only: % tidak diizinkan', TG_OP;
+END;
+$fn$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS trg_audit_logs_append_only ON audit_logs;
+CREATE TRIGGER trg_audit_logs_append_only
+  BEFORE UPDATE OR DELETE ON audit_logs
+  FOR EACH ROW EXECUTE FUNCTION audit_logs_append_only();
+
 CREATE INDEX IF NOT EXISTS idx_volcanoes_geom ON volcanoes USING GIST (geom);
 CREATE INDEX IF NOT EXISTS idx_quake_studies_geom ON quake_studies USING GIST (geom);
 CREATE INDEX IF NOT EXISTS idx_ground_movements_geom ON ground_movements USING GIST (geom);
@@ -403,4 +506,12 @@ CREATE INDEX IF NOT EXISTS idx_admin_areas_geom ON admin_areas USING GIST (geom)
 CREATE INDEX IF NOT EXISTS idx_zone_samples_geom ON zone_samples USING GIST (geom);
 CREATE INDEX IF NOT EXISTS idx_wilayah_paparan_geom ON wilayah_paparan USING GIST (geom);
 CREATE INDEX IF NOT EXISTS idx_laporan_lapangan_geom ON laporan_lapangan USING GIST (geom);
+CREATE INDEX IF NOT EXISTS idx_pengiriman_lembar ON pengiriman_konfirmasi (lembar_id);
+CREATE INDEX IF NOT EXISTS idx_pengiriman_kab ON pengiriman_konfirmasi (kab_code);
+CREATE INDEX IF NOT EXISTS idx_laporan_kab ON laporan_lapangan (kab_code);
+CREATE INDEX IF NOT EXISTS idx_tugas_kab ON tugas_relawan (kab_code);
+CREATE INDEX IF NOT EXISTS idx_penugasan_relawan ON penugasan (relawan_id);
+
+-- Migrasi ringan untuk basis data yang dibuat sebelum kolom ini ada
+ALTER TABLE tugas_relawan ADD COLUMN IF NOT EXISTS zona_sumber TEXT CHECK (zona_sumber IN ('magma', 'estimasi'));
 `;

@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseReady, parseJsonField } from "@/lib/db";
 import { getDataFreshness } from "@/lib/magma/sync";
+import { requireApi } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  const g = await requireApi(req);
+  if (g.response) return g.response;
   const { searchParams } = new URL(req.url);
   const code = searchParams.get("code")?.toUpperCase().trim();
   const region = searchParams.get("region")?.toLowerCase().trim();
@@ -55,7 +58,10 @@ export async function GET(req: Request) {
            vr.gempa_json AS var_gempa_json, vr.rekomendasi AS var_rekomendasi,
            vr.share_url AS var_share_url, vr.photo_url AS var_photo_url
     FROM volcanoes v
-    LEFT JOIN var_reports vr ON vr.volcano_code = v.code
+    -- Hanya VAR terbaru per gunung (var_reports menyimpan riwayat; join biasa menggandakan baris)
+    LEFT JOIN LATERAL (
+      SELECT * FROM var_reports r WHERE r.volcano_code = v.code ORDER BY r.tanggal DESC LIMIT 1
+    ) vr ON TRUE
   `;
   if (region === "sumbar") {
     query += " WHERE v.code IN ('MAR', 'TAL', 'TAN', 'KER') ";

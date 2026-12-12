@@ -104,6 +104,93 @@ body {
   color: #71717a !important;
 }
 
+/* Penanda kecamatan di peta operasional */
+.siaga-divicon {
+  background: transparent !important;
+  border: none !important;
+}
+
+.siaga-kec {
+  position: relative;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgba(20, 20, 23, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.siaga-kec:hover,
+.siaga-kec-selected {
+  transform: scale(1.18);
+}
+
+.siaga-kec-selected {
+  box-shadow: 0 0 0 4px rgba(20, 20, 23, 0.85), 0 4px 10px rgba(20, 20, 23, 0.4);
+}
+
+.siaga-kec-check {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.siaga-kec-v {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  border: 2px solid #fff;
+}
+
+@keyframes siaga-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(220, 38, 38, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  }
+}
+
+.siaga-pulse {
+  animation: siaga-pulse-ring 1.6s ease-out infinite;
+}
+
+.leaflet-tooltip.siaga-label {
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(20, 20, 23, 0.2);
+  color: #141417;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+.leaflet-tooltip.siaga-label::before {
+  display: none;
+}
+
+.leaflet-tooltip.siaga-tip {
+  border-radius: 8px;
+  font-size: 12px;
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -111,5 +198,23 @@ body {
   body {
     background: #ffffff !important;
     color: #111827 !important;
+  }
+  /* Ringkasan satu halaman: hanya isi modal yang dicetak */
+  body.siaga-printing > *:not(.siaga-print-root) {
+    display: none !important;
+  }
+  .siaga-print-root {
+    position: static !important;
+    inset: auto !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+  .siaga-print-root .siaga-print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: none !important;
   }
 }

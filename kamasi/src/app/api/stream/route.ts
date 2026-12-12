@@ -4,10 +4,13 @@ import {
   type PipelineStreamEvent,
 } from "@/lib/pipeline/bus";
 import { getDataFreshness } from "@/lib/magma/sync";
+import { requireApi } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  const g = await requireApi(req);
+  if (g.response) return g.response;
   const initialFreshness = await getDataFreshness();
   const encoder = new TextEncoder();
   const bus = getPipelineBus();

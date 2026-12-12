@@ -2,8 +2,6 @@ import { ensureDatabaseReady, parseJsonField } from "@/lib/db";
 import { getServerConfig } from "@/lib/env";
 import { fetchMagmaPublic } from "@/lib/magma/client";
 import type { MyLocationResult, VolcanoSummary } from "@/lib/magma/types";
-import { getSumbarAreas, type SumbarArea } from "@/lib/geo/reference";
-import { haversineKm } from "@/lib/security";
 
 const MYLOC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -11,32 +9,61 @@ export interface LocationAnalysisResponse {
   coordinate: { lat: number; lng: number };
   hazard: MyLocationResult;
   nearestVolcano: (VolcanoSummary & { distanceKm: number; rekomendasi?: string | null }) | null;
-  matchedArea: Pick<SumbarArea, "kec_code" | "kec_name" | "kab_name"> | null;
+  matchedArea: AreaRingkas | null;
 }
 
-export function findSumbarAreaByQuery(query: string): SumbarArea | null {
-  const q = query.toLowerCase().trim();
-  if (!q) return null;
-  const { areas } = getSumbarAreas();
-  const exactKec = areas.find((a) => q.includes(a.kec_name.toLowerCase()));
-  if (exactKec) return exactKec;
-  const kabMatch = areas.find((a) =>
-    q.includes(a.kab_name.toLowerCase().replace(/^kabupaten\s+|^kota\s+/i, ""))
+export interface AreaRingkas {
+  kec_code: string;
+  kec_name: string;
+  kab_name: string;
+}
+
+export interface AreaCari extends AreaRingkas {
+  lat: number;
+  lng: number;
+}
+
+/** Cari kecamatan atau kab/kota di seluruh Indonesia menurut nama (gazetir BPS). */
+export async function cariWilayah(query: string, limit = 10): Promise<AreaCari[]> {
+  const q = query.trim();
+  if (q.length < 3) return [];
+  const db = await ensureDatabaseReady();
+  return db.query<AreaCari>(
+    `SELECT kec_code, kec_name, kab_name, lat, lon AS lng FROM wilayah_paparan
+      WHERE kec_name ILIKE $1 OR kab_name ILIKE $1
+      ORDER BY (kec_name ILIKE $2) DESC, pop_total DESC LIMIT $3`,
+    [`%${q}%`, q, limit]
   );
-  return kabMatch ?? null;
 }
 
-function findNearestSumbarArea(lat: number, lng: number): { area: SumbarArea; distKm: number } | null {
-  const { areas } = getSumbarAreas();
-  let best: { area: SumbarArea; distKm: number } | null = null;
-  for (const area of areas) {
-    const d = haversineKm(lat, lng, area.lat, area.lng);
-    if (!best || d < best.distKm) {
-      best = { area, distKm: d };
-    }
-  }
-  return best;
+async function kecamatanTerdekat(lat: number, lng: number): Promise<(AreaRingkas & { prov_name: string | null; dist_km: number }) | null> {
+  const db = await ensureDatabaseReady();
+  const row = await db.queryOne<AreaRingkas & { prov_name: string | null; dist_km: number }>(
+    `SELECT w.kec_code, w.kec_name, w.kab_name, p.name AS prov_name,
+            ST_Distance(w.geom::geography, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000.0 AS dist_km
+       FROM wilayah_paparan w
+       LEFT JOIN admin_areas k ON k.code = w.kab_code
+       LEFT JOIN admin_areas p ON p.code = k.parent_code
+      ORDER BY w.geom <-> ST_SetSRID(ST_MakePoint($1, $2), 4326) LIMIT 1`,
+    [lng, lat]
+  );
+  return row ?? null;
 }
+
+/** Titik sampel MAGMA my-location terdekat (jawaban nyata MAGMA di titik itu), untuk cadangan bila API tidak dipanggil. */
+async function sampelZonaTerdekat(lat: number, lng: number) {
+  const db = await ensureDatabaseReady();
+  return db.queryOne<{ volcano_zone: string | null; gm_zone: string | null; eq_zone: string | null; tsunami_zone: string | null; dist_km: number }>(
+    `SELECT volcano_zone, gm_zone, eq_zone, tsunami_zone,
+            ST_Distance(geom::geography, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000.0 AS dist_km
+       FROM zone_samples WHERE source_mode = 'live_api'
+      ORDER BY geom <-> ST_SetSRID(ST_MakePoint($1, $2), 4326) LIMIT 1`,
+    [lng, lat]
+  );
+}
+
+/** Jarak maksimum titik sampel agar kelas zonanya boleh dipakai sebagai perkiraan. */
+const SAMPEL_MAKS_KM = 1.5;
 
 export async function analyzeLocation(latInput: number, lngInput: number): Promise<LocationAnalysisResponse> {
   if (latInput < -11.5 || latInput > 6.5 || lngInput < 94.5 || lngInput > 141.5) {
@@ -107,51 +134,30 @@ export async function analyzeLocation(latInput: number, lngInput: number): Promi
     }
   }
 
-  const nearestAreaInfo = findNearestSumbarArea(latR, lngR);
-  const matchedArea =
-    nearestAreaInfo && nearestAreaInfo.distKm <= 35
-      ? {
-          kec_code: nearestAreaInfo.area.kec_code,
-          kec_name: nearestAreaInfo.area.kec_name,
-          kab_name: nearestAreaInfo.area.kab_name,
-        }
-      : null;
+  const near = await kecamatanTerdekat(latR, lngR);
+  const matchedArea: AreaRingkas | null =
+    near && Number(near.dist_km) <= 35 ? { kec_code: near.kec_code, kec_name: near.kec_name, kab_name: near.kab_name } : null;
 
   if (!hazard) {
-    const snapRow = await db.queryOne<{ latest: string | null }>(
-      "SELECT MAX(fetched_at) AS latest FROM volcanoes"
-    );
-    const fetchedAt = snapRow?.latest || "2026-12-05T12:45:00+07:00";
-
-    if (nearestAreaInfo && nearestAreaInfo.distKm <= 40) {
-      const a = nearestAreaInfo.area;
-      hazard = {
-        provinsi: "SUMATERA BARAT",
-        kab_kota: a.kab_name,
-        kecamatan_match: a.kec_name,
-        volcano: a.fallback_zones.volcano,
-        volcano_advisory: null,
-        ground_movement: a.fallback_zones.ground_movement,
-        earthquake: a.fallback_zones.earthquake,
-        tsunami: a.fallback_zones.tsunami,
-        source_mode: "snapshot_fallback",
-        fetched_at: fetchedAt,
-        is_stale: true,
-      };
-    } else {
-      hazard = {
-        provinsi: null,
-        kab_kota: null,
-        volcano: null,
-        volcano_advisory: null,
-        ground_movement: null,
-        earthquake: null,
-        tsunami: null,
-        source_mode: "snapshot_fallback",
-        fetched_at: fetchedAt,
-        is_stale: true,
-      };
-    }
+    const snapRow = await db.queryOne<{ latest: string | null }>("SELECT MAX(fetched_at) AS latest FROM volcanoes");
+    const fetchedAt = snapRow?.latest || "2026-12-12T15:00:00+07:00";
+    const s = await sampelZonaTerdekat(latR, lngR);
+    const pakai = s && Number(s.dist_km) <= SAMPEL_MAKS_KM ? s : null;
+    // volcano_zone berformat "<NAMA GUNUNG> KRB <1-3>" (lihat lib/db/gazetir.ts)
+    const vz = pakai?.volcano_zone?.match(/^(.*) KRB (\d)$/);
+    hazard = {
+      provinsi: matchedArea ? near?.prov_name ?? null : null,
+      kab_kota: matchedArea?.kab_name ?? null,
+      kecamatan_match: matchedArea?.kec_name ?? null,
+      volcano: vz ? { namobj: vz[1], indga: Number(vz[2]) } : null,
+      volcano_advisory: null,
+      ground_movement: pakai?.gm_zone ? { unsur: pakai.gm_zone } : null,
+      earthquake: pakai?.eq_zone ? { kelas: pakai.eq_zone } : null,
+      tsunami: pakai?.tsunami_zone ? { kelas: pakai.tsunami_zone } : null,
+      source_mode: "snapshot_fallback",
+      fetched_at: fetchedAt,
+      is_stale: true,
+    };
   }
 
   // Kueri spasial PostGIS GiST KNN + ST_Distance pada spheroid geografi
@@ -176,7 +182,9 @@ export async function analyzeLocation(latInput: number, lngInput: number): Promi
     SELECT v.*, vr.rekomendasi,
            ST_Distance(v.geom::geography, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000.0 AS distance_km
     FROM volcanoes v
-    LEFT JOIN var_reports vr ON vr.volcano_code = v.code
+    LEFT JOIN LATERAL (
+      SELECT r.rekomendasi FROM var_reports r WHERE r.volcano_code = v.code ORDER BY r.tanggal DESC LIMIT 1
+    ) vr ON TRUE
     WHERE v.geom IS NOT NULL
     ORDER BY v.geom <-> ST_SetSRID(ST_MakePoint($1, $2), 4326)
     LIMIT 1

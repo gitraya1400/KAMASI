@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { getServerConfig } from "@/lib/env";
-import { ensureDatabaseReady, parseJsonField } from "@/lib/db";
+import { ensureDatabaseReady } from "@/lib/db";
 
 export type OpsRole = "esdm" | "pemda" | "relawan" | "admin";
 
@@ -11,11 +12,29 @@ export interface OpsSession {
   name: string;
   role: OpsRole;
   institution: string;
-  scopeKab: string[];
+  /** Kode BPS kabupaten/kota dari wilayah_kerja. ESDM membaca semua wilayah, admin tidak memakai wilayah. */
+  kabScope: string[];
+  kabNames: string[];
+  exp: number;
+}
+
+/** Payload token sengaja minimal: peran dan wilayah selalu dibaca ulang dari basis data. */
+interface TokenPayload {
+  id: string;
+  role: OpsRole;
   exp: number;
 }
 
 export const SESSION_COOKIE_NAME = "siagaops_session";
+export const SESSION_TTL_SECONDS = 60 * 60 * 12;
+
+/** Halaman awal tiap peran setelah masuk (guide 11.6). */
+export const ROLE_HOME: Record<OpsRole, string> = {
+  esdm: "/peta",
+  pemda: "/peta",
+  relawan: "/relawan",
+  admin: "/admin",
+};
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -33,21 +52,15 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, storedBuf);
 }
 
-export function signSessionToken(
-  payload: Omit<OpsSession, "exp">,
-  ttlSeconds = 60 * 60 * 12
-): string {
+export function signSessionToken(user: { id: string; role: OpsRole }, ttlSeconds = SESSION_TTL_SECONDS): string {
   const { authSecret } = getServerConfig();
-  const fullPayload: OpsSession = {
-    ...payload,
-    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
-  };
-  const encoded = Buffer.from(JSON.stringify(fullPayload), "utf8").toString("base64url");
+  const payload: TokenPayload = { id: user.id, role: user.role, exp: Math.floor(Date.now() / 1000) + ttlSeconds };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto.createHmac("sha256", authSecret).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined): OpsSession | null {
+function verifySessionToken(token: string | undefined): TokenPayload | null {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
@@ -56,26 +69,18 @@ export function verifySessionToken(token: string | undefined): OpsSession | null
   const expectedSig = crypto.createHmac("sha256", authSecret).update(encoded).digest("base64url");
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-    return null;
-  }
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
   try {
-    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as OpsSession;
-    if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) {
-      return null;
-    }
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as TokenPayload;
+    if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return null;
     return parsed;
   } catch {
     return null;
   }
 }
 
-export async function getOpsSession(): Promise<OpsSession | null> {
-  const cookieStore = await cookies();
-  const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const session = verifySessionToken(raw);
-  if (!session) return null;
-
+/** Memuat akun aktif beserta wilayah kerjanya. */
+export async function loadOpsUser(userId: string): Promise<Omit<OpsSession, "exp"> | null> {
   const db = await ensureDatabaseReady();
   const row = await db.queryOne<{
     id: string;
@@ -83,11 +88,16 @@ export async function getOpsSession(): Promise<OpsSession | null> {
     name: string;
     role: OpsRole;
     institution: string;
-    scope_kab: unknown;
-  }>("SELECT id, email, name, role, institution, scope_kab FROM ops_users WHERE id = $1", [
-    session.id,
-  ]);
-  if (!row) return null;
+    is_active: boolean;
+  }>("SELECT id, email, name, role, institution, is_active FROM ops_users WHERE id = $1", [userId]);
+  if (!row || !row.is_active) return null;
+
+  const areas = await db.query<{ kab_code: string; name: string }>(
+    `SELECT w.kab_code, a.name
+       FROM wilayah_kerja w JOIN admin_areas a ON a.code = w.kab_code
+      WHERE w.user_id = $1 ORDER BY w.kab_code`,
+    [userId]
+  );
 
   return {
     id: row.id,
@@ -95,9 +105,41 @@ export async function getOpsSession(): Promise<OpsSession | null> {
     name: row.name,
     role: row.role,
     institution: row.institution,
-    scopeKab: parseJsonField<string[]>(row.scope_kab, []),
-    exp: session.exp,
+    kabScope: areas.map((a) => a.kab_code),
+    kabNames: areas.map((a) => a.name),
   };
+}
+
+export async function getOpsSession(): Promise<OpsSession | null> {
+  const cookieStore = await cookies();
+  const token = verifySessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value);
+  if (!token) return null;
+  const user = await loadOpsUser(token.id);
+  if (!user) return null;
+  return { ...user, exp: token.exp };
+}
+
+export function publicUser(s: Omit<OpsSession, "exp">) {
+  return {
+    id: s.id,
+    email: s.email,
+    name: s.name,
+    role: s.role,
+    institution: s.institution,
+    kabScope: s.kabScope,
+    kabNames: s.kabNames,
+    home: ROLE_HOME[s.role],
+  };
+}
+
+export function setSessionCookie(res: NextResponse, user: { id: string; role: OpsRole }): void {
+  res.cookies.set(SESSION_COOKIE_NAME, signSessionToken(user), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: getServerConfig().cookieSecure,
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
 }
 
 export function checkSameOrigin(req: Request): boolean {
@@ -106,15 +148,53 @@ export function checkSameOrigin(req: Request): boolean {
   if (!origin) return true;
   if (!host) return false;
   try {
-    const originHost = new URL(origin).host;
-    return originHost === host;
+    return new URL(origin).host === host;
   } catch {
     return false;
   }
 }
 
-export function isWithinKabScope(session: OpsSession, kabName: string): boolean {
-  if (session.role === "esdm" || session.role === "admin") return true;
-  if (session.scopeKab.includes("ALL")) return true;
-  return session.scopeKab.some((k) => k.toUpperCase() === kabName.toUpperCase());
+// ---------------------------------------------------------------------------
+// Penjaga akses API
+// ---------------------------------------------------------------------------
+
+export type ApiGuard = { session: OpsSession; response?: undefined } | { session?: undefined; response: NextResponse };
+
+/**
+ * Wajib masuk, opsional dibatasi peran. Untuk metode yang mengubah data, origin juga diperiksa.
+ * Pemakaian: `const g = await requireApi(req, ["pemda"]); if (g.response) return g.response;`
+ */
+export async function requireApi(req: Request | null, roles?: OpsRole[]): Promise<ApiGuard> {
+  if (req && req.method !== "GET" && req.method !== "HEAD" && !checkSameOrigin(req)) {
+    return { response: NextResponse.json({ error: "Origin permintaan tidak sah." }, { status: 403 }) };
+  }
+  const session = await getOpsSession();
+  if (!session) {
+    return { response: NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 }) };
+  }
+  if (roles && !roles.includes(session.role)) {
+    return { response: NextResponse.json({ error: "Peran Anda tidak memiliki akses ke data ini." }, { status: 403 }) };
+  }
+  return { session };
+}
+
+/**
+ * Wilayah yang boleh dibaca: `null` berarti semua wilayah (ESDM),
+ * array berarti hanya kode kab/kota tersebut (Pemda, Relawan). Admin tidak membaca data operasional.
+ */
+export function readScope(session: OpsSession): string[] | null {
+  if (session.role === "esdm") return null;
+  if (session.role === "admin") return [];
+  return session.kabScope;
+}
+
+export function canReadKab(session: OpsSession, kabCode: string | null | undefined): boolean {
+  if (session.role === "esdm") return true;
+  if (!kabCode || session.role === "admin") return false;
+  return session.kabScope.includes(kabCode);
+}
+
+/** Hanya Pemda di wilayahnya yang boleh menindaklanjuti (konfirmasi T1–T3, tugas relawan). */
+export function canActKab(session: OpsSession, kabCode: string | null | undefined): boolean {
+  return session.role === "pemda" && !!kabCode && session.kabScope.includes(kabCode);
 }

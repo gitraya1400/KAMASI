@@ -8,6 +8,8 @@ const LOGIN_COOLDOWN_MS = 60 * 60 * 1000; // Maks 1x/jam sesuai aturan lomba
 
 declare global {
   var __magmaRequestTimestamps: number[] | undefined;
+  // Login yang sedang berjalan: pemanggil serentak menunggu login yang sama (tidak login ganda)
+  var __magmaLoginInflight: Promise<string> | undefined;
 }
 
 function getMinuteTimestamps(): number[] {
@@ -127,25 +129,46 @@ export async function getOrRefreshMagmaToken(forceRefresh = false): Promise<stri
     return cred.token;
   }
 
-  if (cred?.last_login_attempt_at) {
-    const elapsed = Date.now() - new Date(cred.last_login_attempt_at).getTime();
-    if (elapsed < LOGIN_COOLDOWN_MS) {
-      if (cred.token && !forceRefresh) return cred.token;
-      throw new Error("Login MAGMA dibatasi maksimal 1x/jam sesuai ketentuan kompetisi.");
-    }
+  // Satu login untuk semua pemanggil serentak dalam proses ini
+  if (globalThis.__magmaLoginInflight) {
+    return globalThis.__magmaLoginInflight;
   }
+  const inflight = loginOnce(db, cred?.token ?? null, forceRefresh);
+  globalThis.__magmaLoginInflight = inflight;
+  try {
+    return await inflight;
+  } finally {
+    globalThis.__magmaLoginInflight = undefined;
+  }
+}
 
+async function loginOnce(
+  db: Awaited<ReturnType<typeof ensureDatabaseReady>>,
+  currentToken: string | null,
+  forceRefresh: boolean
+): Promise<string> {
+  const cfg = getServerConfig();
+  // Klaim jatah login secara atomik di DB: hanya berhasil bila login terakhir > 1 jam lalu.
+  // Mencegah login ganda dari proses/instance lain (aturan lomba: maks 1x/jam).
   const attemptTime = new Date().toISOString();
-  await db.execute(
+  const cutoff = new Date(Date.now() - LOGIN_COOLDOWN_MS).toISOString();
+  const claimed = await db.queryOne<{ provider: string }>(
     `
     INSERT INTO api_credentials (provider, last_login_attempt_at, updated_at)
-    VALUES ('magma', $1, $2)
+    VALUES ('magma', $1, $1)
     ON CONFLICT (provider) DO UPDATE SET
       last_login_attempt_at = EXCLUDED.last_login_attempt_at,
       updated_at = EXCLUDED.updated_at
+    WHERE api_credentials.last_login_attempt_at IS NULL
+       OR api_credentials.last_login_attempt_at < $2
+    RETURNING provider
     `,
-    [attemptTime, attemptTime]
+    [attemptTime, cutoff]
   );
+  if (!claimed) {
+    if (currentToken && !forceRefresh) return currentToken;
+    throw new Error("Login MAGMA dibatasi maksimal 1x/jam sesuai ketentuan kompetisi.");
+  }
 
   const loginUrl = new URL(`${cfg.magmaBaseUrl}/api/login/stakeholder`);
   loginUrl.searchParams.set("app_id", cfg.magmaAppId);

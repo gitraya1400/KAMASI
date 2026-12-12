@@ -8,7 +8,7 @@ export type StreamEventType =
   | "lembar_created"
   | "konfirmasi_updated"
   | "laporan_updated"
-  | "kolaborasi_updated"
+  | "tugas_updated"
   | "new_alert";
 
 export interface StreamEventMessage {
@@ -18,10 +18,13 @@ export interface StreamEventMessage {
 }
 
 export interface UsePipelineStreamOptions {
+  /** false = jangan membuka koneksi (mis. sebelum masuk, karena /api/stream wajib sesi). */
+  enabled?: boolean;
   onEvent?: (evt: StreamEventMessage) => void;
 }
 
 export function usePipelineStream(options?: UsePipelineStreamOptions) {
+  const enabled = options?.enabled ?? true;
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [lastEvent, setLastEvent] = useState<StreamEventMessage | null>(null);
   const onEventRef = useRef(options?.onEvent);
@@ -31,7 +34,7 @@ export function usePipelineStream(options?: UsePipelineStreamOptions) {
   }, [options?.onEvent]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || typeof EventSource === "undefined") {
+    if (!enabled || typeof window === "undefined" || typeof EventSource === "undefined") {
       return;
     }
 
@@ -57,7 +60,7 @@ export function usePipelineStream(options?: UsePipelineStreamOptions) {
       "lembar_created",
       "konfirmasi_updated",
       "laporan_updated",
-      "kolaborasi_updated",
+      "tugas_updated",
       "new_alert",
     ];
 
@@ -71,7 +74,7 @@ export function usePipelineStream(options?: UsePipelineStreamOptions) {
       }
       es.close();
     };
-  }, []);
+  }, [enabled]);
 
-  return { status, lastEvent };
+  return { status: enabled ? status : ("disconnected" as const), lastEvent };
 }

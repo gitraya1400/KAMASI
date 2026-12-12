@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { isSafeMagmaAssetUrl } from "@/lib/security";
+import { requireApi } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  const g = await requireApi(req);
+  if (g.response) return g.response;
   const { searchParams } = new URL(req.url);
   const url = searchParams.get("url");
 

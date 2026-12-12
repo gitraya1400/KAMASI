@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkSameOrigin, getOpsSession } from "@/lib/auth";
+import { requireApi } from "@/lib/auth";
 import { getPipelineTelemetry, runLiveGeoBatchSampling } from "@/lib/pipeline/geoBatch";
 import { runPipelineJob } from "@/lib/pipeline/jobs";
 
@@ -11,21 +11,15 @@ const RunJobSchema = z.object({
   maxPoints: z.number().int().min(1).max(27).optional(),
 });
 
-export async function GET() {
+export async function GET(req: Request) {
+  const g = await requireApi(req, ["esdm", "admin"]);
+  if (g.response) return g.response;
   return NextResponse.json(await getPipelineTelemetry());
 }
 
 export async function POST(req: Request) {
-  if (!checkSameOrigin(req)) {
-    return NextResponse.json({ error: "Origin permintaan tidak sah." }, { status: 403 });
-  }
-  const session = await getOpsSession();
-  if (!session || (session.role !== "esdm" && session.role !== "admin")) {
-    return NextResponse.json(
-      { error: "Kontrol pipeline hanya dapat dijalankan oleh peran ESDM / Admin." },
-      { status: 403 }
-    );
-  }
+  const g = await requireApi(req, ["esdm", "admin"]);
+  if (g.response) return g.response;
 
   let body: unknown;
   try {

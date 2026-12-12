@@ -5,7 +5,7 @@ export type PipelineEventType =
   | "lembar_created"
   | "konfirmasi_updated"
   | "laporan_updated"
-  | "kolaborasi_updated"
+  | "tugas_updated"
   | "new_alert"
   | "heartbeat";
 

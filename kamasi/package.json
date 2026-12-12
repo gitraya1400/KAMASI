@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:claims": "node --experimental-strip-types tests/claims.test.mjs"
+    "test": "node tests/run-unit.mjs",
+    "test:e2e": "node tests/verify_e2e.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

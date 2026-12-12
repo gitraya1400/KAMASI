@@ -1,11 +1,12 @@
 import crypto from "node:crypto";
 import { ensureDatabaseReady } from "@/lib/db";
-import { statusTextFromLevel } from "@/lib/db/seed";
+import { statusTextFromLevel } from "@/lib/siagaops/status";
 import { getServerConfig } from "@/lib/env";
 import { fetchMagmaV2 } from "@/lib/magma/client";
 import { parseCapFeedXml } from "@/lib/pipeline/capParser";
 import { emitPipelineEvent } from "@/lib/pipeline/bus";
 import {
+  kejadianTerlaluLama,
   recordAndDispatchAlert,
   recordVolcanoLevelChanges,
 } from "@/lib/pipeline/changeDetector";
@@ -221,7 +222,8 @@ async function executeIngestLatest(): Promise<JobRunResult> {
 
     let processed = 0;
     let alertsCreated = 0;
-    const pendingAlerts: Array<Parameters<typeof recordAndDispatchAlert>[0]> = [];
+    // kejadianAt: waktu kejadian menurut sumber, untuk menyaring riwayat lama (lihat kejadianTerlaluLama)
+    const pendingAlerts: Array<Parameters<typeof recordAndDispatchAlert>[0] & { kejadianAt?: string | null }> = [];
 
     await db.withTransaction(async (tx) => {
       for (const e of venResp.data ?? []) {
@@ -272,9 +274,11 @@ async function executeIngestLatest(): Promise<JobRunResult> {
           pendingAlerts.push({
             sourceType: "VEN",
             sourceId: id,
+            kejadianAt: String(e.iso_datetime || e.local_datetime || ranAt),
             volcanoCode: codeGa,
-            title: `Info Terkini MAGMA: Erupsi G. ${name} (${e.local_datetime || "-"})`,
+            title: `Erupsi G. ${name} (${e.local_datetime || "-"})`,
             summary: visualText.slice(0, 220),
+            officialText: stripHtmlToText(e.rekomendasi as string),
             shareUrl: share.url ?? null,
           });
         }
@@ -330,7 +334,7 @@ async function executeIngestLatest(): Promise<JobRunResult> {
             sourceType: "VONA",
             sourceId: uuid,
             volcanoCode: codeId,
-            title: `Info Terkini MAGMA: VONA ${volName} [${vn.cu_code || "-"}]`,
+            title: `VONA ${volName} [${vn.cu_code || "-"}]`,
             summary: desc.slice(0, 220),
             shareUrl: share.url ?? null,
           });
@@ -395,15 +399,18 @@ async function executeIngestLatest(): Promise<JobRunResult> {
           ]
         );
         processed += 1;
-        const inSumbar = /sumatera barat|padang|mentawai|agam|pariaman|solok|pasaman/i.test(
-          `${q.judul} ${lokasi || ""} ${kota || ""}`
-        );
-        if (!existingQuakeIds.has(id) && (inSumbar || tsunamiPot)) {
+        const qLat = typeof q.latitude === "number" ? q.latitude : null;
+        const qLon = typeof q.longitude === "number" ? q.longitude : null;
+        // Seluruh Indonesia: wilayah terdampak = kecamatan dalam radius menurut magnitudo (radiusGempaKm)
+        if (!existingQuakeIds.has(id) && qLat !== null && qLon !== null) {
           pendingAlerts.push({
             sourceType: "QUAKE",
             sourceId: id,
-            kabName: inSumbar ? "SUMATERA BARAT" : lokasi,
-            title: `Kajian Gempa MAGMA: ${String(q.judul).slice(0, 120)}`,
+            kejadianAt: localDt ? `${localDt.replace(" ", "T")}+07:00` : null,
+            kabName: null,
+            episenter: { lat: qLat, lon: qLon, magnitude: typeof q.magnitude === "number" ? q.magnitude : null },
+            title: `Kajian gempa: ${String(q.judul).slice(0, 120)}`,
+            officialText: stripHtmlToText(q.rekomendasi as string),
             summary: `M ${q.magnitude ?? "-"} • ${kota || lokasi || "-"} • ${tsunamiPot ? "Berpotensi Tsunami (Rujuk BMKG)" : "Tidak berpotensi tsunami"}`,
             shareUrl: share.url ?? null,
           });
@@ -461,25 +468,41 @@ async function executeIngestLatest(): Promise<JobRunResult> {
           ]
         );
         processed += 1;
-        if (!existingGmIds.has(id) && /sumatera barat/i.test(prov || "")) {
+        if (!existingGmIds.has(id)) {
           pendingAlerts.push({
             sourceType: "GROUNDMOVE",
             sourceId: id,
+            kejadianAt: gm.local_datetime ? `${String(gm.local_datetime).replace(" ", "T")}+07:00` : null,
             kabName: kab,
-            title: `Gerakan Tanah Sumbar: ${String(gm.judul).slice(0, 110)}`,
+            provName: prov,
+            title: `Gerakan tanah: ${String(gm.judul).slice(0, 110)}`,
             summary: `${gm.kecamatan || "-"}, ${kab || "-"}`,
+            officialText: stripHtmlToText(gm.rekomendasi as string),
+            kecName: gm.kecamatan ? String(gm.kecamatan) : null,
             shareUrl: share.url ?? null,
           });
         }
       }
     });
 
-    for (const pa of pendingAlerts) {
+    let riwayatDilewati = 0;
+    const nowMs = Date.now();
+    for (const { kejadianAt, ...pa } of pendingAlerts) {
+      // Data tetap tersimpan; hanya tidak dijadikan lembar/pengiriman baru
+      if (kejadianTerlaluLama(pa.sourceType, kejadianAt, nowMs)) {
+        riwayatDilewati += 1;
+        continue;
+      }
       const res = await recordAndDispatchAlert(pa);
       if (res.created) alertsCreated += 1;
     }
 
-    await updateJobState("ingest_latest", "ok", `${processed} entri disinkronkan, ${alertsCreated} alert baru.`, true);
+    await updateJobState(
+      "ingest_latest",
+      "ok",
+      `${processed} entri disinkronkan, ${alertsCreated} alert baru${riwayatDilewati ? `, ${riwayatDilewati} riwayat lama dilewati` : ""}.`,
+      true
+    );
     emitPipelineEvent("sync_complete", { job: "ingest_latest", processed, alertsCreated });
 
     return {
@@ -858,80 +881,18 @@ async function executeIngestVarRef(): Promise<JobRunResult> {
 }
 
 async function executeIngestArea(): Promise<JobRunResult> {
+  // Gazetir wilayah = batas BPS seluruh Indonesia (data/gazetteer, dimuat saat seed). API wilayah MAGMA
+  // tidak dipakai lagi: kodenya tidak selalu sama dengan kode BPS, sehingga kode wilayah bisa bercampur.
   const cfg = getServerConfig();
-  const db = await ensureDatabaseReady();
-  const ranAt = new Date().toISOString();
-
-  if (cfg.dataMode !== "live") {
-    return {
-      job: "ingest_area",
-      ok: true,
-      mode: "snapshot",
-      recordsProcessed: 0,
-      alertsCreated: 0,
-      message: "Mode Snapshot aktif; ingest_area dilewati.",
-      ranAt,
-    };
-  }
-
-  await updateJobState("ingest_area", "running", "Menyinkronkan wilayah Sumbar (Provinsi 13)", false);
-  try {
-    const citiesResp = await fetchMagmaV2<{ data?: Array<{ id: string; name: string }> }>(
-      "/api/v2/area/provinces/13/cities"
-    );
-    const upsertArea = async (code: string, level: string, name: string, parentCode: string | null) => {
-      await db.execute(
-        `
-        INSERT INTO admin_areas (code, level, name, parent_code, fetched_at)
-        VALUES ($1, $2, $3, $4, $5)
-        ON CONFLICT (code) DO UPDATE SET
-          level = EXCLUDED.level,
-          name = EXCLUDED.name,
-          parent_code = EXCLUDED.parent_code,
-          fetched_at = EXCLUDED.fetched_at
-        `,
-        [code, level, name, parentCode, ranAt]
-      );
-    };
-
-    await upsertArea("13", "province", "SUMATERA BARAT", null);
-    let count = 1;
-
-    for (const c of citiesResp.data ?? []) {
-      await upsertArea(c.id, "city", c.name, "13");
-      count += 1;
-      const distResp = await fetchMagmaV2<{ data?: Array<{ id: string; name: string }> }>(
-        `/api/v2/area/cities/${encodeURIComponent(c.id)}/districts`
-      );
-      for (const d of distResp.data ?? []) {
-        await upsertArea(d.id, "district", d.name, c.id);
-        count += 1;
-      }
-    }
-
-    await updateJobState("ingest_area", "ok", `${count} wilayah Sumatera Barat tersinkronkan.`, true);
-    return {
-      job: "ingest_area",
-      ok: true,
-      mode: "live",
-      recordsProcessed: count,
-      alertsCreated: 0,
-      message: `ingest_area selesai (${count} wilayah).`,
-      ranAt,
-    };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Gagal ingest_area";
-    await updateJobState("ingest_area", "error", msg, false);
-    return {
-      job: "ingest_area",
-      ok: false,
-      mode: "live",
-      recordsProcessed: 0,
-      alertsCreated: 0,
-      message: msg,
-      ranAt,
-    };
-  }
+  return {
+    job: "ingest_area",
+    ok: true,
+    mode: cfg.dataMode === "live" ? "live" : "snapshot",
+    recordsProcessed: 0,
+    alertsCreated: 0,
+    message: "Wilayah memakai gazetir BPS nasional (data/gazetteer); sinkron wilayah MAGMA tidak dijalankan.",
+    ranAt: new Date().toISOString(),
+  };
 }
 
 /**
@@ -987,7 +948,7 @@ export async function triggerSwrRefreshIfStale(): Promise<void> {
 }
 
 /**
- * Memulai background scheduler sesuai jadwal Bagian 14 KAMASI_ULTIMATE_GUIDE.md
+ * Memulai penjadwal latar sesuai guide 11.5. Sapuan pengingat/eskalasi berjalan di semua mode
  * (hanya dijalankan sekali pada proses Node server saat DATA_MODE=live).
  */
 export async function startPipelineWorker(): Promise<void> {
@@ -997,12 +958,22 @@ export async function startPipelineWorker(): Promise<void> {
     console.error("DB warmup error during instrumentation:", err);
   });
 
+  globalThis.__kamasiWorkerStarted = true;
+  const timers: Array<ReturnType<typeof setInterval>> = [];
+
+  // Pengingat & eskalasi τ (guide 7.5) berjalan juga di mode snapshot agar alur demo hidup
+  const { runEscalationSweep } = await import("@/lib/ops/escalation");
+  const sweep = () => void runEscalationSweep().catch((err) => console.error("Sapuan eskalasi gagal:", err));
+  const sweepStart = setTimeout(sweep, 3_000);
+  sweepStart.unref?.();
+  const sweepTimer = setInterval(sweep, 60_000);
+  sweepTimer.unref?.();
+  timers.push(sweepTimer);
+  globalThis.__kamasiWorkerIntervals = timers;
+
   if (cfg.dataMode !== "live") {
     return;
   }
-
-  globalThis.__kamasiWorkerStarted = true;
-  const timers: Array<ReturnType<typeof setInterval>> = [];
 
   const initTimer = setTimeout(() => {
     void runPipelineJob("ingest_status");
@@ -1020,8 +991,6 @@ export async function startPipelineWorker(): Promise<void> {
     t.unref?.();
     timers.push(t);
   }
-
-  globalThis.__kamasiWorkerIntervals = timers;
 }
 
 export function isPipelineWorkerRunning(): boolean {

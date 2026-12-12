@@ -1,6 +1,6 @@
 import { getServerConfig } from "@/lib/env";
 import { ensureDatabaseReady } from "@/lib/db";
-import { statusTextFromLevel } from "@/lib/db/seed";
+import { statusTextFromLevel } from "@/lib/siagaops/status";
 import { fetchMagmaPublic, fetchMagmaV2 } from "@/lib/magma/client";
 import { stripHtmlToText } from "@/lib/security";
 

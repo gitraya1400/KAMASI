@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { analyzeLocation, findSumbarAreaByQuery } from "@/lib/geo/mylocation";
-import { getSumbarAreas } from "@/lib/geo/reference";
+import { analyzeLocation, cariWilayah } from "@/lib/geo/mylocation";
 import { formatWib } from "@/lib/security";
+import { requireApi } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +12,8 @@ const CoordSchema = z.object({
 });
 
 export async function GET(req: Request) {
+  const g = await requireApi(req);
+  if (g.response) return g.response;
   const { searchParams } = new URL(req.url);
   const latStr = searchParams.get("lat");
   const lngStr = searchParams.get("lng");
@@ -35,20 +37,14 @@ export async function GET(req: Request) {
       lat = parsed.data.lat;
       lng = parsed.data.lng;
     } else if (q) {
-      const area = findSumbarAreaByQuery(q);
-      if (!area) {
-        return NextResponse.json(
-          {
-            error: "Kecamatan/kota di Sumatera Barat tidak ditemukan pada gazetteer pilot.",
-            availableAreas: getSumbarAreas().areas.map((a) => `${a.kec_name} (${a.kab_name})`),
-          },
-          { status: 404 }
-        );
+      const hasil = await cariWilayah(q);
+      if (hasil.length === 0) {
+        return NextResponse.json({ error: "Kecamatan atau kab/kota tidak ditemukan." }, { status: 404 });
       }
-      lat = area.lat;
-      lng = area.lng;
+      lat = hasil[0].lat;
+      lng = hasil[0].lng;
     } else {
-      return NextResponse.json({ areas: getSumbarAreas().areas });
+      return NextResponse.json({ error: "Isi lat & lng, atau q (nama kecamatan/kab/kota, minimal 3 huruf)." }, { status: 400 });
     }
 
     const result = await analyzeLocation(lat, lng);
@@ -57,7 +53,7 @@ export async function GET(req: Request) {
       attribution: {
         source: "MAGMA Indonesia, PVMBG",
         updatedAtWib: formatWib(result.hazard.fetched_at),
-        disclaimer: "Kamasi bukan kanal peringatan resmi PVMBG.",
+        disclaimer: "SIAGA OPS bukan kanal peringatan resmi PVMBG.",
       },
     });
   } catch (err) {

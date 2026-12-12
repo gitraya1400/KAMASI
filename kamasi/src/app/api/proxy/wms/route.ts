@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerConfig } from "@/lib/env";
+import { requireApi } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,8 @@ const ALLOWED_WORKSPACES = ["pmbgi:", "stakeholder_pvmbg:"];
  * terhindar dari isu CORS, dan hanya meneruskan parameter yang sah.
  */
 export async function GET(req: Request) {
+  const g = await requireApi(req);
+  if (g.response) return g.response;
   const cfg = getServerConfig();
   const { searchParams } = new URL(req.url);
 

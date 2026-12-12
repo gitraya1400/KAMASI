@@ -1,76 +1,43 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkSameOrigin, getOpsSession } from "@/lib/auth";
+import { requireApi } from "@/lib/auth";
 import { ensureDatabaseReady } from "@/lib/db";
 import { triggerSimulatedLembarDispatch } from "@/lib/pipeline/changeDetector";
+import { writeAudit } from "@/lib/ops/audit";
+import { statusTextFromLevel } from "@/lib/siagaops/status";
 
 export const dynamic = "force-dynamic";
 
 const SimulateEventSchema = z.object({
-  volcanoCode: z.string().trim().min(2).max(10).default("MAR"),
-  kabName: z.string().trim().min(2).max(80).default("KABUPATEN AGAM"),
-  title: z.string().trim().min(5).max(160),
-  officialText: z.string().trim().min(10).max(1200).optional(),
-  summary: z.string().trim().min(5).max(600).optional(),
-  slaMinutes: z.number().int().min(10).max(240).default(30),
+  volcanoCode: z.string().trim().toUpperCase().regex(/^[A-Z]{2,5}$/).default("MAR"),
+  statusLevel: z.number().int().min(2).max(4).default(2),
+  officialText: z.string().trim().min(10).max(2000).optional(),
 });
 
+/** Simulasi terbitnya rekomendasi baru (demo). Teks resmi memakai VAR terbaru gunung tersebut. */
 export async function POST(req: Request) {
-  if (!checkSameOrigin(req)) {
-    return NextResponse.json({ error: "Origin permintaan tidak sah." }, { status: 403 });
-  }
-  const session = await getOpsSession();
-  if (!session || (session.role !== "esdm" && session.role !== "admin")) {
-    return NextResponse.json(
-      { error: "Simulasi penerbitan lembar hanya dapat dipicu oleh peran ESDM / Admin." },
-      { status: 403 }
-    );
-  }
+  const g = await requireApi(req, ["esdm", "admin"]);
+  if (g.response) return g.response;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Format JSON tidak valid." }, { status: 400 });
-  }
-
-  const parsed = SimulateEventSchema.safeParse(body);
+  const parsed = SimulateEventSchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Data simulasi kejadian tidak valid." }, { status: 400 });
+    return NextResponse.json({ error: "Data simulasi tidak valid." }, { status: 400 });
   }
 
-  const text =
-    parsed.data.officialText ||
-    parsed.data.summary ||
-    "Masyarakat agar tidak memasuki radius 3 km dari kawah aktif serta mewaspadai potensi aliran lahar di bantaran sungai berhulu puncak saat hujan.";
+  const db = await ensureDatabaseReady();
+  const volcano = await db.queryOne<{ name: string }>("SELECT name FROM volcanoes WHERE code = $1", [parsed.data.volcanoCode]);
+  if (!volcano) return NextResponse.json({ error: "Gunung api tidak dikenal." }, { status: 404 });
 
   const res = await triggerSimulatedLembarDispatch({
     volcanoCode: parsed.data.volcanoCode,
-    kabName: parsed.data.kabName,
-    title: parsed.data.title,
-    officialText: text,
-    slaMinutes: parsed.data.slaMinutes,
+    statusLevel: parsed.data.statusLevel,
+    title: `G. ${volcano.name} — ${statusTextFromLevel(parsed.data.statusLevel)}`,
+    officialText: parsed.data.officialText,
   });
+  if (!res.lembarId) {
+    return NextResponse.json({ error: "Belum ada teks rekomendasi resmi untuk gunung ini; lembar tidak dibuat." }, { status: 422 });
+  }
 
-  const db = await ensureDatabaseReady();
-  await db.execute(
-    `
-    INSERT INTO audit_logs (actor_email, actor_role, action, entity_type, entity_id, after_json, created_at)
-    VALUES ($1, $2, 'SIMULATE_LEMBAR_DISPATCH', 'lembar_rekomendasi', $3, $4::jsonb, $5)
-    `,
-    [
-      session.email,
-      session.role,
-      res.lembarId || res.eventId,
-      JSON.stringify(res),
-      new Date().toISOString(),
-    ]
-  );
-
-  return NextResponse.json({
-    ok: true,
-    isSimulation: true,
-    ...res,
-    banner: "DATA SIMULASI UNTUK DEMONSTRASI — BUKAN PERINGATAN RESMI PVMBG",
-  });
+  await writeAudit(db, g.session, "SIMULASI_LEMBAR", "lembar_rekomendasi", res.lembarId, null, res);
+  return NextResponse.json({ ok: true, isSimulation: true, ...res });
 }

@@ -1,250 +1,208 @@
+/**
+ * Uji ujung-ke-ujung SIAGA OPS terhadap server yang sedang berjalan (`npm run dev` atau `npm start`).
+ *
+ *   npm run test:e2e                      (bawaan http://localhost:3000)
+ *   TEST_BASE_URL=http://host:port npm run test:e2e
+ *
+ * Hanya membaca data dan mencoba aksi yang harus DITOLAK, sehingga data demo tidak berubah.
+ * Satu-satunya jejak yang tertinggal: baris "Masuk (demo)" di audit log.
+ */
 import assert from "node:assert/strict";
 
-const BASE = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
-const PASS = process.env.DEMO_STAFF_PASSWORD || "siaga-ops-2026";
+const BASE = (process.env.TEST_BASE_URL || "http://localhost:3000").replace(/\/$/, "");
+const ORIGIN = new URL(BASE).origin;
 
-async function reqJson(path, opts = {}) {
-  const res = await fetch(`${BASE}${path}`, opts);
+const DEMO = {
+  esdm: "usr-esdm-pvmbg",
+  pemda: "usr-pemda-agam",
+  relawan: "usr-relawan-agam",
+  admin: "usr-admin",
+};
+
+let passed = 0;
+async function step(name, fn) {
+  try {
+    await fn();
+    passed += 1;
+    console.log(`  ok  ${name}`);
+  } catch (e) {
+    console.error(`  GAGAL  ${name}\n        ${e.message}`);
+    process.exitCode = 1;
+  }
+}
+
+async function call(path, { cookie, method = "GET", body, origin = ORIGIN, redirect = "follow" } = {}) {
+  const headers = {};
+  if (cookie) headers.Cookie = cookie;
+  if (method !== "GET") headers.Origin = origin;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), redirect });
   const text = await res.text();
   let json = null;
   try {
     json = JSON.parse(text);
   } catch {
-    json = { raw: text };
+    /* bukan JSON */
   }
-  return { status: res.status, headers: res.headers, json };
+  return { status: res.status, headers: res.headers, json, text };
 }
 
-async function loginAs(email) {
-  const res = await fetch(`${BASE}/api/auth/login`, {
+async function demoLogin(userId) {
+  const res = await fetch(`${BASE}/api/auth/demo`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password: PASS }),
+    headers: { "Content-Type": "application/json", Origin: ORIGIN },
+    body: JSON.stringify({ userId }),
   });
-  assert.equal(res.status, 200, `Login failed for ${email}: HTTP ${res.status}`);
-  const cookie = res.headers.get("set-cookie")?.split(";")[0] || "";
-  assert.ok(cookie.includes("siagaops_session="), "Missing siagaops_session cookie");
+  assert.equal(res.status, 200, `masuk demo ${userId}: HTTP ${res.status}`);
+  const cookie = (res.headers.get("set-cookie") || "").split(";")[0];
+  assert.match(cookie, /^siagaops_session=/, "cookie sesi tidak ada");
   return cookie;
 }
 
 async function main() {
-  console.log("1. Testing SIAGA OPS pages (/, /lembar, /prioritas, /lapangan, /dasbor, /metodologi)...");
-  for (const page of ["/", "/lembar", "/prioritas", "/lapangan", "/dasbor", "/metodologi"]) {
-    const r = await fetch(`${BASE}${page}`);
-    assert.equal(r.status, 200, `Page ${page} returned ${r.status}`);
+  console.log(`SIAGA OPS e2e → ${BASE}\n`);
+
+  console.log("1. Tanpa login");
+  await step("/masuk terbuka", async () => assert.equal((await call("/masuk")).status, 200));
+  await step("/peta mengarah ke /masuk", async () => {
+    const r = await call("/peta", { redirect: "manual" });
+    assert.ok([303, 307, 308].includes(r.status), `HTTP ${r.status}`);
+    assert.match(r.headers.get("location") || "", /\/masuk/);
+  });
+  for (const p of ["/api/peta", "/api/volcanoes", "/api/dasbor", "/api/admin/pengaturan", "/api/relawan"]) {
+    await step(`${p} → 401`, async () => assert.equal((await call(p)).status, 401));
   }
-
-  console.log("2. Testing /api/overview & MAGMA snapshot seed (69 volcanoes + 4 Sumbar)...");
-  const ov = await reqJson("/api/overview");
-  assert.equal(ov.status, 200);
-  assert.equal(ov.json.allVolcanoes.length, 69);
-  assert.equal(ov.json.sumbarVolcanoes.length, 4);
-  assert.ok(ov.json.opsSummary.activeLembar >= 3);
-  assert.equal(ov.json.attribution.source, "MAGMA Indonesia, PVMBG");
-
-  console.log("3. Testing PostGIS nearest volcano & /api/geo/my-location...");
-  const myMar = await reqJson("/api/geo/my-location?lat=-0.355&lng=100.431");
-  assert.equal(myMar.status, 200);
-  assert.equal(myMar.json.nearestVolcano.code, "MAR");
-  const badCoord = await reqJson("/api/geo/my-location?lat=55&lng=100");
-  assert.equal(badCoord.status, 400);
-
-  console.log("4. Testing F4 MCDA Priority Board (ROC weights + Dirichlet Sensitivity)...");
-  const prio = await reqJson("/api/prioritas?mode=roc");
-  assert.equal(prio.status, 200);
-  assert.equal(prio.json.weights.z, 0.521);
-  assert.ok(prio.json.activeRegionsCount >= 6);
-  assert.ok(prio.json.sensitivity.draws === 200);
-  assert.ok(prio.json.sensitivity.spearmanMean >= 0.5);
-
-  console.log("5. Testing Auth & Security blocks (401 unauthenticated & SSRF protection)...");
-  assert.equal((await reqJson("/api/lapangan")).status, 401);
-  assert.equal((await reqJson("/api/kolaborasi")).status, 401);
-  assert.equal((await reqJson("/api/dasbor")).status, 401);
-  assert.equal((await reqJson("/api/ringkasan")).status, 401);
-  assert.equal(
-    (await reqJson("/api/proxy/media?url=http://169.254.169.254/latest/meta-data/")).status,
-    400
-  );
-
-  console.log("6. Testing RBAC 3 Roles (ESDM, Pemda Agam, Relawan Sumbar)...");
-  const esdmCookie = await loginAs("esdm.pvmbg@siagaops.local");
-  const pemdaAgamCookie = await loginAs("pemda.agam@siagaops.local");
-  const relawanCookie = await loginAs("relawan.sumbar@siagaops.local");
-
-  // F1 & F2: Lembar + Dispatches
-  const lembarRes = await reqJson("/api/lembar", { headers: { Cookie: pemdaAgamCookie } });
-  assert.equal(lembarRes.status, 200);
-  assert.ok(lembarRes.json.items.length >= 3);
-  const marLembar = lembarRes.json.items.find((l) => l.id === "lmb-mar-01");
-  assert.ok(marLembar && marLembar.extracted_actions.length >= 3, "F1 rule extractor should output checklist");
-
-  // Pemda Agam confirms T1/T2 on Agam dispatch -> 200
-  const okConfirm = await reqJson("/api/konfirmasi", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Cookie: pemdaAgamCookie },
-    body: JSON.stringify({
-      dispatchId: "dsp-mar-agam-02",
-      action: "confirm_t2",
-      note: "Portal akses ladang atas di Batu Palano telah diperiksa.",
-    }),
+  await step("masuk demo dengan ID asing → 400", async () => {
+    const r = await call("/api/auth/demo", { method: "POST", body: { userId: "usr-tidak-ada" } });
+    assert.equal(r.status, 400);
   });
-  assert.equal(okConfirm.status, 200);
-
-  // Pemda Agam tries confirming Tanah Datar dispatch -> 403 Forbidden!
-  const crossKabConfirm = await reqJson("/api/konfirmasi", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Cookie: pemdaAgamCookie },
-    body: JSON.stringify({ dispatchId: "dsp-mar-td-01", action: "confirm_t1" }),
+  await step("masuk demo dari origin asing → 403", async () => {
+    const r = await call("/api/auth/demo", { method: "POST", body: { userId: DEMO.esdm }, origin: "https://contoh-asing.example" });
+    assert.equal(r.status, 403);
   });
-  assert.equal(crossKabConfirm.status, 403);
 
-  // Relawan tries confirming dispatch -> 403 Forbidden!
-  const relConfirm = await reqJson("/api/konfirmasi", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Cookie: relawanCookie },
-    body: JSON.stringify({ dispatchId: "dsp-mar-agam-01", action: "confirm_t3" }),
+  console.log("\n2. Masuk empat peran (akun demo SIMULASI)");
+  const jar = {};
+  for (const [role, id] of Object.entries(DEMO)) {
+    await step(`masuk ${role}`, async () => {
+      jar[role] = await demoLogin(id);
+      const me = await call("/api/auth/me", { cookie: jar[role] });
+      assert.equal(me.json?.user?.role, role);
+    });
+  }
+  if (Object.keys(jar).length < 4) throw new Error("Tidak semua peran bisa masuk; uji dihentikan.");
+
+  console.log("\n3. Akses per peran");
+  const matrix = {
+    "/api/peta": { esdm: 200, pemda: 200, relawan: 403, admin: 403 },
+    "/api/dasbor": { esdm: 200, pemda: 200, relawan: 403, admin: 403 },
+    "/api/relawan": { esdm: 403, pemda: 403, relawan: 200, admin: 403 },
+    "/api/evaluasi": { esdm: 200, pemda: 403, relawan: 403, admin: 200 },
+    "/api/pipeline/status": { esdm: 200, pemda: 403, relawan: 403, admin: 200 },
+    "/api/admin/pengaturan": { esdm: 403, pemda: 403, relawan: 403, admin: 200 },
+    "/api/admin/audit": { esdm: 403, pemda: 403, relawan: 403, admin: 200 },
+    "/api/volcanoes": { esdm: 200, pemda: 200, relawan: 200, admin: 200 },
+  };
+  for (const [path, want] of Object.entries(matrix)) {
+    await step(`${path} ${Object.entries(want).map(([r, s]) => `${r}:${s}`).join(" ")}`, async () => {
+      for (const [role, status] of Object.entries(want)) {
+        const r = await call(path, { cookie: jar[role] });
+        assert.equal(r.status, status, `${role} mendapat HTTP ${r.status}`);
+      }
+    });
+  }
+  const pages = { "/peta": "pemda", "/penugasan": "pemda", "/dasbor": "esdm", "/relawan": "relawan", "/admin": "admin" };
+  for (const [page, role] of Object.entries(pages)) {
+    await step(`halaman ${page} terbuka untuk ${role}`, async () => assert.equal((await call(page, { cookie: jar[role], redirect: "manual" })).status, 200));
+  }
+  await step("halaman /admin menolak Pemda (dialihkan)", async () => {
+    const r = await call("/admin", { cookie: jar.pemda, redirect: "manual" });
+    assert.ok([303, 307, 308].includes(r.status), `HTTP ${r.status}`);
   });
-  assert.equal(relConfirm.status, 403);
 
-  console.log("7. Testing F3 Field Report submission, EXIF-strip upload guard, & ESDM verification...");
-  // Minimal valid JPEG with APP1 EXIF marker to test stripImageExifMetadata
-  const fakeExifJpeg = Buffer.from([
-    0xff, 0xd8, // SOI
-    0xff, 0xe1, 0x00, 0x0a, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x11, 0x22, // APP1 EXIF (10 bytes len)
-    0xff, 0xda, 0x00, 0x04, 0x01, 0x02, // SOS
-    0xff, 0xd9, // EOI
-  ]);
-  const fdNoConsent = new FormData();
-  fdNoConsent.append("file", new Blob([fakeExifJpeg], { type: "image/jpeg" }), "test.jpg");
-  fdNoConsent.append("consent", "false");
-  const upNoConsent = await fetch(`${BASE}/api/lapangan/upload`, {
-    method: "POST",
-    headers: { Cookie: relawanCookie },
-    body: fdNoConsent,
+  console.log("\n4. Data MAGMA dan cakupan wilayah");
+  await step("69 gunung api, satu baris per gunung, VAR terbaru", async () => {
+    const r = await call("/api/volcanoes", { cookie: jar.esdm });
+    const v = r.json.volcanoes;
+    assert.equal(v.length, 69);
+    assert.equal(new Set(v.map((x) => x.code)).size, 69);
+    assert.ok(["snapshot", "live"].includes(r.json.freshness?.mode));
   });
-  assert.equal(upNoConsent.status, 400, "Upload without consent must fail 400");
-
-  const fdOk = new FormData();
-  fdOk.append("file", new Blob([fakeExifJpeg], { type: "image/jpeg" }), "test.jpg");
-  fdOk.append("consent", "true");
-  const upOk = await fetch(`${BASE}/api/lapangan/upload`, {
-    method: "POST",
-    headers: { Cookie: relawanCookie },
-    body: fdOk,
+  await step("Pemda hanya melihat wilayah kerjanya; ESDM melihat lebih banyak", async () => {
+    const me = await call("/api/auth/me", { cookie: jar.pemda });
+    const scope = new Set(me.json.user.kabScope);
+    const p = await call("/api/peta", { cookie: jar.pemda });
+    const e = await call("/api/peta", { cookie: jar.esdm });
+    assert.ok(p.json.items.length > 0, "antrean Pemda kosong");
+    for (const it of p.json.items) assert.ok(scope.has(it.kabCode), `butir di luar wilayah: ${it.kabCode}`);
+    assert.ok(e.json.items.length >= p.json.items.length);
+    assert.equal(p.json.canAct, true);
+    assert.equal(e.json.canAct, false);
   });
-  assert.equal(upOk.status, 200);
-  const upJson = await upOk.json();
-  assert.equal(upJson.exifStripped, true);
-  assert.ok(upJson.savedBytes < upJson.originalBytes, "EXIF APP1 segment should be stripped");
-
-  const repCreate = await reqJson("/api/lapangan", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Cookie: relawanCookie },
-    body: JSON.stringify({
-      kecCode: "1306070",
-      hazardType: "VOLCANO",
-      conditionSummary: "Uji laporan relawan di zona aman Canduang dengan foto tanpa EXIF.",
-      needsList: ["Masker medis"],
-      urgency: "sedang",
-      photoPath: upJson.fileName,
-      photoConsent: true,
-    }),
+  await step("antrean terurut: tingkat R lalu L terbesar", async () => {
+    const order = { tinggi: 0, sedang: 1, rendah: 2 };
+    const items = (await call("/api/peta", { cookie: jar.esdm })).json.items;
+    for (let i = 1; i < items.length; i++) {
+      const a = items[i - 1], b = items[i];
+      assert.ok(order[a.tier] < order[b.tier] || (order[a.tier] === order[b.tier] && a.L >= b.L), `urutan salah di posisi ${i}`);
+    }
   });
-  assert.equal(repCreate.status, 200);
-  assert.equal(repCreate.json.verification_status, "belum_terverifikasi");
 
-  // Relawan cannot verify own report -> 403
-  const selfVerif = await reqJson("/api/lapangan", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Cookie: relawanCookie },
-    body: JSON.stringify({ id: repCreate.json.id, verificationStatus: "terverifikasi" }),
+  console.log("\n5. Aksi yang harus ditolak");
+  await step("konfirmasi T1 dari origin asing → 403", async () => {
+    const r = await call("/api/konfirmasi/dsp-mar-agam-02", { cookie: jar.pemda, method: "PATCH", body: { aksi: "terima" }, origin: "https://contoh-asing.example" });
+    assert.equal(r.status, 403);
   });
-  assert.equal(selfVerif.status, 403);
-
-  // ESDM verifies report -> 200
-  const esdmVerif = await reqJson("/api/lapangan", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Cookie: esdmCookie },
-    body: JSON.stringify({
-      id: repCreate.json.id,
-      verificationStatus: "terverifikasi",
-      verificationNote: "Diverifikasi oleh tim ESDM/Pos PGA.",
-    }),
+  await step("konfirmasi dengan isian tidak sah → 400", async () => {
+    const r = await call("/api/konfirmasi/dsp-mar-agam-02", { cookie: jar.pemda, method: "PATCH", body: { aksi: "tindak" } });
+    assert.equal(r.status, 400);
   });
-  assert.equal(esdmVerif.status, 200);
-
-  console.log("8. Testing F5 Collaboration (Relawan offer -> Pemda accept), F6 Dashboard M1-M6, & F7 Brief...");
-  const offerRes = await reqJson("/api/kolaborasi", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Cookie: relawanCookie },
-    body: JSON.stringify({
-      taskId: "kol-sim-02",
-      action: "offer",
-      note: "Siap membantu pemasangan papan informasi di luar radius 3 km.",
-    }),
+  await step("konfirmasi oleh ESDM → 403 (hanya Pemda)", async () => {
+    const r = await call("/api/konfirmasi/dsp-mar-agam-02", { cookie: jar.esdm, method: "PATCH", body: { aksi: "terima" } });
+    assert.equal(r.status, 403);
   });
-  assert.equal(offerRes.status, 200);
-
-  const acceptRes = await reqJson("/api/kolaborasi", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Cookie: pemdaAgamCookie },
-    body: JSON.stringify({
-      taskId: "kol-sim-02",
-      action: "decide_offer",
-      volunteerEmail: "relawan.sumbar@siagaops.local",
-      decision: "diterima",
-    }),
+  await step("titik tugas 2,8 km dari kawah Marapi → blokir (radius 3 km teks resmi)", async () => {
+    const r = await call("/api/tugas/zona?lembarId=lmb-mar-01&lat=-0.381&lon=100.473", { cookie: jar.pemda });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.level, "blokir");
   });
-  assert.equal(acceptRes.status, 200);
-
-  // F6 ESDM Dashboard + M1-M6
-  const dasborRes = await reqJson("/api/dasbor", { headers: { Cookie: esdmCookie } });
-  assert.equal(dasborRes.status, 200);
-  assert.ok(dasborRes.json.metrics.measurements.m1BacktestFlores.models.length === 4);
-  assert.ok(dasborRes.json.metrics.auditLogs.length >= 3);
-
-  // F7 Decision Brief
-  const briefRes = await reqJson("/api/ringkasan", { headers: { Cookie: pemdaAgamCookie } });
-  assert.equal(briefRes.status, 200);
-  assert.ok(briefRes.json.activeLembar.length >= 1);
-  assert.ok(briefRes.json.topPriorityRegions.length >= 3);
-
-  // ESDM simulate new lembar dispatch + snapshot export
-  const simRes = await reqJson("/api/pipeline/simulate-event", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Cookie: esdmCookie },
-    body: JSON.stringify({
-      volcanoCode: "MAR",
-      kabName: "KABUPATEN AGAM",
-      title: "Uji Simulasi Rekomendasi Erupsi Marapi",
-      officialText: "Masyarakat agar tidak memasuki radius 3 km dari kawah aktif dan mewaspadai lahar saat hujan.",
-    }),
+  await step("proxy media ke host di luar MAGMA → 400", async () => {
+    const r = await call(`/api/proxy/media?url=${encodeURIComponent("https://contoh-asing.example/a.png")}`, { cookie: jar.esdm });
+    assert.equal(r.status, 400);
   });
-  assert.equal(simRes.status, 200);
-  assert.ok(simRes.json.lembarId);
-  assert.ok(simRes.json.dispatchesCreated >= 1);
+  await step("koordinat di luar Indonesia → 400", async () => {
+    assert.equal((await call("/api/geo/my-location?lat=55&lng=100", { cookie: jar.esdm })).status, 400);
+  });
+  await step("Admin tidak bisa menghapus aturan τ umum → 400", async () => {
+    assert.equal((await call("/api/admin/tau?hazard=VOLCANO", { cookie: jar.admin, method: "DELETE" })).status, 400);
+  });
 
-  const snapRes = await reqJson("/api/pipeline/snapshot", { headers: { Cookie: esdmCookie } });
-  assert.equal(snapRes.status, 200);
-  assert.equal(snapRes.json.snapshot_meta.contains_credentials, false);
-  assert.equal(snapRes.json.counts.volcanoes, 69);
+  console.log("\n6. Bukti dan jejak");
+  await step("aturan usulan B: semua butir lulus", async () => {
+    const r = await call("/api/evaluasi", { cookie: jar.esdm });
+    for (const a of r.json.aturanB.aturan) assert.equal(a.lulus, a.total, `${a.kode}: ${a.lulus}/${a.total}`);
+  });
+  await step("uji mundur memuat kebenaran dasar BNPB bertanggal", async () => {
+    const r = await call("/api/evaluasi", { cookie: jar.esdm });
+    assert.ok(r.json.ujiMundur, "uji mundur tidak ada");
+    assert.ok(JSON.stringify(r.json.ujiMundur).includes("bnpb-2026-08-24"));
+  });
+  await step("ekspor CSV jejak audit", async () => {
+    const r = await call("/api/admin/audit?format=csv&action=OPS_LOGIN_DEMO", { cookie: jar.admin });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get("content-type") || "", /text\/csv/);
+    assert.match(r.headers.get("content-disposition") || "", /jejak-audit-siaga-ops-\d{4}-\d{2}-\d{2}\.csv/);
+    assert.ok(r.text.replace(/^﻿/, "").startsWith("id,waktu,pelaku,peran,aksi"));
+  });
+  await step("jejak audit terurut terbaru dulu", async () => {
+    const ids = (await call("/api/admin/audit?limit=20", { cookie: jar.admin })).json.rows.map((x) => Number(x.id));
+    for (let i = 1; i < ids.length; i++) assert.ok(ids[i - 1] > ids[i]);
+  });
 
-  console.log("9. Testing SSE real-time stream (/api/stream)...");
-  const ac = new AbortController();
-  const sseResp = await fetch(`${BASE}/api/stream`, { signal: ac.signal });
-  assert.equal(sseResp.status, 200);
-  assert.ok(sseResp.headers.get("content-type")?.includes("text/event-stream"));
-  const reader = sseResp.body.getReader();
-  const firstChunk = await reader.read();
-  const sseText = new TextDecoder().decode(firstChunk.value);
-  assert.ok(sseText.includes("event: heartbeat"), "SSE stream should emit initial heartbeat");
-  ac.abort();
-
-  console.log("ALL_SIAGA_OPS_E2E_CHECKS_PASSED");
+  console.log(`\n${passed} langkah lulus${process.exitCode ? ", ada yang GAGAL" : ""}.`);
 }
 
-main().catch((err) => {
-  console.error("E2E_FAILED:", err);
-  process.exit(1);
+main().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
 });
