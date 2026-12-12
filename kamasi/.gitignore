@@ -44,3 +44,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# cadangan snapshot MAGMA hasil ekspor ulang
+/data/snapshot/*.bak.json
+
+# raster WorldPop mentah (170 MB, melebihi batas 100 MB GitHub); yang dipush hanya potongan atau hasil olahannya
+/idn_pop_*.tif
+
+# unduhan data mentah (batas wilayah BPS/HDX dll.), terlalu besar untuk git
+/data/raw/

@@ -1,0 +1,33 @@
+{
+  "dibuat_oleh": "scripts/bangun_gazetir_nasional.py",
+  "batas_wilayah": {
+    "dataset": "Indonesia - Subnational Administrative Boundaries (COD-AB), HDX/OCHA",
+    "sumber_data": "Badan Pusat Statistik (BPS)",
+    "berlaku_sejak": "2020-04-01",
+    "url": "https://data.humdata.org/dataset/cod-ab-idn",
+    "lisensi": "CC BY-IGO",
+    "berkas": "idn_admin_boundaries.gdb.zip",
+    "sha256": "f9753e0ff2fdb3bee8b704adebd80951fdda99ab5083f5965cfa40271179ff6b",
+    "dibuang": "unit dengan kode kab berakhiran 88/99 (danau, waduk, hutan)"
+  },
+  "penduduk": {
+    "dataset": "WorldPop Global2 R2025A v1, Indonesia, tahun 2026, constrained, 100 m (3 detik busur)",
+    "lisensi": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+    "sha256_asli": "444f70196f96cc2ddd91480a0d12267104f85dd2a9d985a5077e8b9cc5dd9df7",
+    "label": "ESTIMASI (model WorldPop)",
+    "metode": "jumlah piksel yang titik tengahnya di dalam poligon kecamatan"
+  },
+  "gunung_api": "koordinat 69 gunung dari snapshot MAGMA (data/snapshot/magma_snapshot.json)",
+  "jumlah": {
+    "provinsi": 34,
+    "kabkota": 514,
+    "kecamatan": 7061
+  },
+  "pemeriksaan": {
+    "total_penduduk_raster": 286820252,
+    "total_penduduk_kecamatan": 286486652,
+    "penduduk_di_luar_poligon": 333599,
+    "persen_terpetakan": 99.884,
+    "kecamatan_tanpa_penduduk": 6
+  }
+}

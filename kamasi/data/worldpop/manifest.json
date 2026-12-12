@@ -1,0 +1,142 @@
+{
+  "sumber": {
+    "dataset": "WorldPop Global2 R2025A v1, Indonesia, tahun 2026, constrained, 100 m (3 detik busur)",
+    "url": "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2026/IDN/v1/100m/constrained/idn_pop_2026_CN_100m_R2025A_v1.tif",
+    "lisensi": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+    "atribusi": "WorldPop (www.worldpop.org), University of Southampton",
+    "berkas_asli": "idn_pop_2026_CN_100m_R2025A_v1.tif",
+    "ukuran_asli_byte": 169761231,
+    "sha256_asli": "444f70196f96cc2ddd91480a0d12267104f85dd2a9d985a5077e8b9cc5dd9df7",
+    "label": "ESTIMASI (hasil model WorldPop, bukan sensus)"
+  },
+  "satuan_piksel": "jumlah orang per piksel; NoData -99999 = bukan permukiman",
+  "piksel_asli": [
+    55238,
+    20502
+  ],
+  "potongan_menutup_seluruh_raster": true,
+  "total_penduduk": 286820251.5,
+  "total_piksel_berisi": 24968579,
+  "potongan": [
+    {
+      "berkas": "idn_pop_2026_100m_bagian1.tif",
+      "bujur": [
+        94.99,
+        106.0833
+      ],
+      "lintang": [
+        -0.75,
+        6.0767
+      ],
+      "piksel": [
+        13312,
+        8192
+      ],
+      "piksel_berisi": 3742654,
+      "penduduk": 33360093.7,
+      "ukuran_byte": 25180517,
+      "sha256": "a0efe1fc8a1740d92d43113441d0adec23c9edddb2b06c9f51c70018fcdc4cc0",
+      "baca_ulang_cocok": true
+    },
+    {
+      "berkas": "idn_pop_2026_100m_bagian2.tif",
+      "bujur": [
+        94.99,
+        106.0833
+      ],
+      "lintang": [
+        -11.0083,
+        -0.75
+      ],
+      "piksel": [
+        13312,
+        12310
+      ],
+      "piksel_berisi": 3811715,
+      "penduduk": 29997568.6,
+      "ukuran_byte": 27030830,
+      "sha256": "e08ae227b104c2f8b4618fd01a323755b5a4dfe25dd0693e706a41e38d0dec91",
+      "baca_ulang_cocok": true
+    },
+    {
+      "berkas": "idn_pop_2026_100m_bagian3.tif",
+      "bujur": [
+        106.0833,
+        110.7767
+      ],
+      "lintang": [
+        -11.0083,
+        6.0767
+      ],
+      "piksel": [
+        5632,
+        20502
+      ],
+      "piksel_berisi": 5298948,
+      "penduduk": 111074044.6,
+      "ukuran_byte": 31449409,
+      "sha256": "7bfa0e6cff4421fa06ae7ca051af0f05df8e04fecc7381fa3415a676d7508c68",
+      "baca_ulang_cocok": true
+    },
+    {
+      "berkas": "idn_pop_2026_100m_bagian4.tif",
+      "bujur": [
+        110.7767,
+        116.3233
+      ],
+      "lintang": [
+        -11.0083,
+        6.0767
+      ],
+      "piksel": [
+        6656,
+        20502
+      ],
+      "piksel_berisi": 5900733,
+      "penduduk": 68734520.0,
+      "ukuran_byte": 36291399,
+      "sha256": "8dc7825b932f79e8f32c6ae425e662e04fee6af294d85584414cdf3cfac8d1cd",
+      "baca_ulang_cocok": true
+    },
+    {
+      "berkas": "idn_pop_2026_100m_bagian5.tif",
+      "bujur": [
+        116.3233,
+        125.2833
+      ],
+      "lintang": [
+        -11.0083,
+        6.0767
+      ],
+      "piksel": [
+        10752,
+        20502
+      ],
+      "piksel_berisi": 5297303,
+      "penduduk": 34313660.9,
+      "ukuran_byte": 38212074,
+      "sha256": "f7603e74fbb2783d395b8133aba2aaeab6821f6a2dedcdc65ee682c191692def",
+      "baca_ulang_cocok": true
+    },
+    {
+      "berkas": "idn_pop_2026_100m_bagian6.tif",
+      "bujur": [
+        125.2833,
+        141.0217
+      ],
+      "lintang": [
+        -11.0083,
+        6.0767
+      ],
+      "piksel": [
+        18886,
+        20502
+      ],
+      "piksel_berisi": 917226,
+      "penduduk": 9340363.7,
+      "ukuran_byte": 11476779,
+      "sha256": "2eacc5459823ab89c7e1841d82575babb9f71cecd5e4d82104f7ed795ac9cac8",
+      "baca_ulang_cocok": true
+    }
+  ]
+}
