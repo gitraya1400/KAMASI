@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ensureDatabaseReady } from "@/lib/db";
-import { canActKab, requireApi } from "@/lib/auth";
+import { canActKab, isProvinsiSession, requireApi } from "@/lib/auth";
 import { writeAudit } from "@/lib/ops/audit";
 import type { PenugasanStatus } from "@/lib/ops/penugasan";
 import { emitPipelineEvent } from "@/lib/pipeline/bus";
@@ -21,7 +21,7 @@ type Aksi = z.infer<typeof Schema>["aksi"];
  */
 const PEMDA: Partial<Record<Aksi, { from: PenugasanStatus[]; to: PenugasanStatus }>> = {
   terima: { from: ["ditawarkan"], to: "diterima" },
-  tolak: { from: ["ditawarkan", "diminta"], to: "ditolak_pemda" },
+  tolak: { from: ["ditawarkan", "diminta", "diterima"], to: "ditolak_pemda" },
 };
 const RELAWAN: Record<Aksi, { from: PenugasanStatus[]; to: PenugasanStatus }> = {
   terima: { from: ["diminta"], to: "diterima" },
@@ -44,6 +44,9 @@ class Conflict extends Error {}
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const g = await requireApi(req, ["pemda", "relawan"]);
   if (g.response) return g.response;
+  if (isProvinsiSession(g.session)) {
+    return NextResponse.json({ error: "Pemda Provinsi hanya memantau; pengelolaan petugas dilakukan oleh Pemda Kab/Kota." }, { status: 403 });
+  }
   const { id } = await params;
   const parsed = Schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Aksi tidak valid." }, { status: 400 });

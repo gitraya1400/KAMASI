@@ -24,7 +24,7 @@ Dibuat untuk MAGMA API Hackathon 2026.
 | Masuk | `/masuk` | Semua | Pilih peran demo (satu klik) atau masuk dengan email |
 | Peta & Antrean | `/peta` | ESDM (semua wilayah), Pemda (wilayahnya + aksi) | Peta berwarna menurut prioritas, antrean terurut, kartu lima unsur, tombol T1/T2/T3, ringkasan 1 halaman |
 | Penugasan | `/penugasan` | Pemda | Buat tugas relawan dengan cek zona larangan, pesan WhatsApp (`wa.me`) |
-| Dasbor | `/dasbor` | ESDM, Pemda | Waktu tindak lanjut T0→T3, peringkat wilayah, verifikasi laporan; tab **Bukti** (ESDM): aturan usulan B dan uji mundur |
+| Dasbor | `/dasbor` | ESDM, Pemda | Progres tindak lanjut wilayah, peringkat respon, dan verifikasi laporan lapangan |
 | Portal Relawan | `/relawan` | Relawan (HP) | Tugas aktif, batas zona, laporan lapangan dengan foto (EXIF dihapus) |
 | Pengaturan | `/admin` | Admin | Kontak daerah, wilayah & nomor WA, batas waktu τ, jejak audit + ekspor CSV |
 

@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ensureDatabaseReady } from "@/lib/db";
-import { canActKab, requireApi } from "@/lib/auth";
+import { canActKab, isProvinsiSession, requireApi } from "@/lib/auth";
 import { writeAudit } from "@/lib/ops/audit";
 import { emitPipelineEvent } from "@/lib/pipeline/bus";
 
@@ -12,6 +12,7 @@ const Schema = z.discriminatedUnion("aksi", [
   /** Pemda meminta relawan tertentu (asal dipilih_pemda); relawan masih bisa menerima atau menolak. */
   z.object({ aksi: z.literal("pilih"), relawanId: z.string().min(1).max(64) }),
   z.object({ aksi: z.literal("status"), status: z.enum(["dibuka", "selesai", "ditutup"]) }),
+  z.object({ aksi: z.literal("kuota"), kebutuhan: z.number().int().min(1).max(200) }),
 ]);
 
 /** Transisi status tugas yang sah. Tugas selesai tidak dibuka lagi; buat tugas baru bila perlu. */
@@ -25,6 +26,9 @@ const NEXT: Record<string, string[]> = {
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const g = await requireApi(req, ["pemda"]);
   if (g.response) return g.response;
+  if (isProvinsiSession(g.session)) {
+    return NextResponse.json({ error: "Pemda Provinsi hanya memantau; pengelolaan tugas dilakukan oleh Pemda Kab/Kota." }, { status: 403 });
+  }
   const { id } = await params;
   const parsed = Schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Aksi tidak valid." }, { status: 400 });
@@ -62,6 +66,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     await writeAudit(db, g.session, "TUGAS_STATUS", "tugas_relawan", id, { status: tugas.status }, { status: target });
     emitPipelineEvent("tugas_updated", { id, aksi: "status", status: target });
     return NextResponse.json({ ok: true, status: target });
+  }
+
+  if (body.aksi === "kuota") {
+    if (tugas.status !== "dibuka" && tugas.status !== "berjalan") {
+      return NextResponse.json({ error: "Kuota tugas yang sudah selesai/ditutup tidak bisa diubah." }, { status: 409 });
+    }
+    const filled = await db.queryOne<{ n: number }>(
+      "SELECT COUNT(*)::int AS n FROM penugasan WHERE tugas_id = $1 AND status IN ('diterima', 'berjalan', 'selesai')",
+      [id]
+    );
+    const minNeeded = Number(filled?.n ?? 0);
+    if (body.kebutuhan < minNeeded) {
+      return NextResponse.json({ error: `Kuota tidak boleh kurang dari jumlah petugas aktif (${minNeeded}).` }, { status: 409 });
+    }
+    await db.execute("UPDATE tugas_relawan SET kebutuhan_relawan = $2, updated_at = NOW() WHERE id = $1", [id, body.kebutuhan]);
+    await writeAudit(db, g.session, "TUGAS_KUOTA", "tugas_relawan", id, { kebutuhan: tugas.kebutuhan_relawan }, { kebutuhan: body.kebutuhan });
+    emitPipelineEvent("tugas_updated", { id, aksi: "kuota", kebutuhan: body.kebutuhan });
+    return NextResponse.json({ ok: true, kebutuhan: body.kebutuhan });
   }
 
   // aksi = pilih

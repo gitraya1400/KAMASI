@@ -137,7 +137,7 @@ Zona dari cadangan per kecamatan ditandai "± KRB" (perkiraan). Pesan WhatsApp p
 
 Langkah perbaikan yang diusulkan (belum dijalankan): penduduk × **grid ShakeMap per kecamatan** alih-alih MMI ibu kota. Ini memerlukan unduhan grid USGS. Pembanding InaRISK belum dijalankan karena skor IRBI 2024 per kabupaten belum diperoleh. M1 dengan n = 7 tidak dapat membuktikan model benar; ia hanya menguji apakah skor menyesatkan dibanding pembanding sederhana. Pada kejadian ini jawabannya: belum terbukti tidak menyesatkan.
 
-Data dan URL tiap angka: [`data/ujimundur/gempa_flores_2026.json`](../data/ujimundur/gempa_flores_2026.json). Tampil di dasbor ESDM, tab **Bukti**.
+Data dan URL tiap angka: [`data/ujimundur/gempa_flores_2026.json`](../data/ujimundur/gempa_flores_2026.json). Dihitung melalui endpoint `GET /api/evaluasi` (ESDM/Admin).
 
 ### 5.2 Batas yang tidak dapat diuji mundur
 
@@ -160,7 +160,7 @@ L dan V hanya terbentuk saat sistem beroperasi, sehingga tidak ikut M1. Dampak d
 
 Sebelum ekstraktor ditulis ulang, pada 97 teks snapshot yang sama: pemicu 268/353, daftar periksa 232/353, aturan gunung api 0/68 (versi lama menyebut evakuasi, hujan abu, atau lahar yang tidak ada di A). Uji mutasi (`npm test`) memastikan tiap aturan menangkap pelanggaran buatan.
 
-**Set uji emas:** 100 kandidat klausa VAR dari 65 gunung api ([`data/ujiemas/kandidat_klausa.csv`](../data/ujiemas/kandidat_klausa.csv)), disajikan **tanpa tebakan sistem** agar pelabelan buta. Pelabelan oleh 2 anggota tim mengikuti [`PANDUAN_PELABELAN.md`](../data/ujiemas/PANDUAN_PELABELAN.md); label buatan AI tidak dipakai. **Status: belum dilabeli.** Setelah diimpor (`scripts/impor-uji-emas.ts`), tab Bukti menampilkan ketepatan kategori dan radius. Penilaian 2–3 ahli PVMBG/BPBD atas butir B belum dilakukan.
+**Set uji emas:** 100 kandidat klausa VAR dari 65 gunung api ([`data/ujiemas/kandidat_klausa.csv`](../data/ujiemas/kandidat_klausa.csv)), disajikan **tanpa tebakan sistem** agar pelabelan buta. Pelabelan oleh 2 anggota tim mengikuti [`PANDUAN_PELABELAN.md`](../data/ujiemas/PANDUAN_PELABELAN.md); label buatan AI tidak dipakai. **Status: belum dilabeli.** Setelah diimpor (`scripts/impor-uji-emas.ts`), endpoint `GET /api/evaluasi` menampilkan ketepatan kategori dan radius. Penilaian 2–3 ahli PVMBG/BPBD atas butir B belum dilakukan.
 
 ### 5.4 M6 — Baseline jeda MAGMA
 

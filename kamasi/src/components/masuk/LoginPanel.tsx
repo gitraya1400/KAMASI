@@ -159,9 +159,11 @@ export default function LoginPanel({ demoEnabled, accounts, next = null }: { dem
                             style={{ borderColor: v.color + "55", color: v.ink }}
                           >
                             {busyId === a.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                            {a.kabNames.length > 3
-                              ? `${a.kabNames.length} wilayah`
-                              : a.kabNames.map(shortKabName).join(" · ")}
+                            {a.id.includes("prov")
+                              ? "Provinsi Sumbar (19 wilayah)"
+                              : a.kabNames.length > 3
+                                ? `${a.kabNames.length} wilayah`
+                                : a.kabNames.map(shortKabName).join(" · ")}
                           </button>
                         ))}
                       </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Camera, Check, Crosshair, Loader2, MapPin, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Loader2, Plus, RotateCcw, Send, Trash2 } from "lucide-react";
+import { BrandIcon, HAZARD_BRAND_ICON } from "@/components/ui/bits";
 import { HAZARD_VISUAL } from "@/components/ui/tokens";
 import { shortKabName } from "@/components/ui/roles";
 import { URGENCY_VISUAL } from "@/components/penugasan/visual";
@@ -21,8 +22,31 @@ export default function LaporForm({ portal, preset, onSent }: { portal: PortalPa
   const tugas = tugasOptions.find((t) => t.id === tugasId) ?? null;
   const lembar = tugas?.lembarId ? portal.lembar[tugas.lembarId] : null;
 
-  const [kecCode, setKecCode] = useState<string>(preset?.kecCode ?? portal.kecamatan[0]?.code ?? "");
-  const kec = portal.kecamatan.find((k) => k.code === kecCode) ?? null;
+  const kabOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const k of portal.kecamatan) {
+      if (!map.has(k.kabCode)) map.set(k.kabCode, shortKabName(k.kabName));
+    }
+    return [...map.entries()]
+      .map(([code, name]) => ({ code, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, "id"));
+  }, [portal.kecamatan]);
+
+  const initialKec =
+    (preset?.kecCode ? portal.kecamatan.find((k) => k.code === preset.kecCode) : null) ??
+    (preset?.kabCode ? portal.kecamatan.find((k) => k.kabCode === preset.kabCode) : null) ??
+    portal.kecamatan[0] ??
+    null;
+
+  const [kabCode, setKabCode] = useState<string>(initialKec?.kabCode ?? kabOptions[0]?.code ?? "");
+  const [kecCode, setKecCode] = useState<string>(initialKec?.code ?? "");
+
+  const kecOptions = useMemo(
+    () => portal.kecamatan.filter((k) => !kabCode || k.kabCode === kabCode),
+    [portal.kecamatan, kabCode]
+  );
+
+  const kec = kecOptions.find((k) => k.code === kecCode) ?? portal.kecamatan.find((k) => k.code === kecCode) ?? null;
   const [gps, setGps] = useState<{ lat: number; lon: number; acc: number } | null>(null);
   const [gpsState, setGpsState] = useState<"idle" | "busy" | "error">("idle");
 
@@ -41,10 +65,23 @@ export default function LaporForm({ portal, preset, onSent }: { portal: PortalPa
   const previewRef = useRef<string | null>(null);
   useEffect(() => () => void (previewRef.current && URL.revokeObjectURL(previewRef.current)), []);
 
+  const chooseKab = (nextKab: string) => {
+    setKabCode(nextKab);
+    const first = portal.kecamatan.find((k) => k.kabCode === nextKab);
+    setKecCode(first?.code ?? "");
+  };
+
   const chooseTugas = (id: string) => {
     setTugasId(id);
     const t = tugasOptions.find((x) => x.id === id);
-    if (t?.kecCode) setKecCode(t.kecCode);
+    if (t?.kecCode) {
+      const match = portal.kecamatan.find((k) => k.code === t.kecCode);
+      if (match) setKabCode(match.kabCode);
+      else if (t.kabCode) setKabCode(t.kabCode);
+      setKecCode(t.kecCode);
+    } else if (t?.kabCode) {
+      chooseKab(t.kabCode);
+    }
     const l = t?.lembarId ? portal.lembar[t.lembarId] : null;
     if (l) setHazard(l.hazard);
   };
@@ -65,10 +102,9 @@ export default function LaporForm({ portal, preset, onSent }: { portal: PortalPa
     );
   };
 
-  // Titik laporan: GPS bila dekat kecamatan terpilih; selain itu titik tugas atau pusat kecamatan
   const gpsFar = gps && kec ? distKm(gps, kec) > 30 : false;
   const point = gps && !gpsFar ? gps : tugas && tugas.lat !== null && tugas.lon !== null && tugas.kecCode === kecCode ? { lat: tugas.lat, lon: tugas.lon } : kec ? { lat: kec.lat, lon: kec.lon } : null;
-  const pointLabel = gps && !gpsFar ? `GPS ±${gps.acc} m` : tugas && tugas.kecCode === kecCode ? "Titik tugas" : "Pusat kecamatan";
+  const pointLabel = gps && !gpsFar ? `GPS akurasi ${gps.acc} m` : tugas && tugas.kecCode === kecCode ? "Titik tugas" : "Pusat kecamatan";
 
   const toggleNeed = (n: string) => setNeeds((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : cur.length >= 8 ? cur : [...cur, n]));
   const addCustom = () => {
@@ -94,7 +130,30 @@ export default function LaporForm({ portal, preset, onSent }: { portal: PortalPa
     if (!f) setConsent(false);
   };
 
-  const canSend = !!kec && !!point && summary.trim().length >= 10 && (!photo || consent) && !busy;
+  const resetForm = () => {
+    setTugasId(preset?.id ?? "");
+    setKabCode(initialKec?.kabCode ?? kabOptions[0]?.code ?? "");
+    setKecCode(initialKec?.code ?? "");
+    setGps(null);
+    setGpsState("idle");
+    setHazard(lembar?.hazard ?? "VOLCANO");
+    setSummary("");
+    setNeeds([]);
+    setCustom("");
+    setUrgency("sedang");
+    pickPhoto(null);
+    setError(null);
+  };
+
+  const trimmedLen = summary.trim().length;
+  const missingHint =
+    trimmedLen < 10
+      ? `Isi kondisi yang terlihat minimal 10 karakter (${trimmedLen}/10).`
+      : photo && !consent
+        ? "Centang persetujuan penggunaan foto sebelum mengirim."
+        : null;
+
+  const canSend = !!kec && !!point && trimmedLen >= 10 && (!photo || consent) && !busy;
 
   const send = async () => {
     if (!kec || !point) return;
@@ -122,180 +181,273 @@ export default function LaporForm({ portal, preset, onSent }: { portal: PortalPa
 
   if (sent) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E6E4DF] bg-white px-6 py-12 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#0F8A5F] text-white">
-          <Check className="h-9 w-9" strokeWidth={3} />
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-6 py-12 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#26966F] text-white">
+          <Check className="h-8 w-8" strokeWidth={2.5} />
         </div>
-        <div className="text-xl font-extrabold text-[#141417]">Laporan terkirim</div>
-        <div className="text-sm font-semibold text-[#71717A]">ESDM dan Pemda akan memeriksanya</div>
+        <div className="text-lg font-bold text-[#17365D]">Laporan terkirim</div>
+        <div className="text-sm font-normal text-[#64748B]">ESDM dan Pemda akan segera memeriksanya.</div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {tugasOptions.length > 0 && (
-        <Section label="Dari tugas">
-          <select value={tugasId} onChange={(e) => chooseTugas(e.target.value)} className="w-full rounded-xl border border-[#DDDAD3] bg-white px-3 py-3 text-base font-semibold outline-none">
-            <option value="">Tanpa tugas (laporan umum)</option>
-            {tugasOptions.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.judul} · {t.kecName}
-              </option>
-            ))}
-          </select>
-        </Section>
-      )}
+    <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+      {/* Header Form ala Referensi Gambar 2 */}
+      <header className="flex items-center gap-3 border-b border-[#E2E8F0] bg-[#F7F9FC] px-5 py-4">
+        <BrandIcon name="dokumen" size={34} />
+        <div className="min-w-0">
+          <h2 className="text-base font-bold text-[#17365D]">Laporkan Kondisi Lapangan</h2>
+          <p className="text-xs font-normal text-[#64748B]">
+            Kirim kondisi aktual dan kebutuhan warga agar segera diperiksa ESDM dan Pemda.
+          </p>
+        </div>
+      </header>
 
-      <Section label="Lokasi">
-        <select value={kecCode} onChange={(e) => setKecCode(e.target.value)} className="w-full rounded-xl border border-[#DDDAD3] bg-white px-3 py-3 text-base font-semibold outline-none">
-          {portal.kecamatan.map((k) => (
-            <option key={k.code} value={k.code}>
-              {k.name} · {shortKabName(k.kabName)}
-            </option>
-          ))}
-        </select>
-        <div className="mt-2 flex items-center gap-2">
+      <div className="space-y-5 p-5">
+        {tugasOptions.length > 0 && (
+          <Section label="Terkait tugas">
+            <select
+              value={tugasId}
+              onChange={(e) => chooseTugas(e.target.value)}
+              className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm font-normal text-[#334155] outline-none focus:border-[#2563A6]"
+            >
+              <option value="">Tanpa tugas (laporan umum)</option>
+              {tugasOptions.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.judul} ({t.kecName ? `${t.kecName}, ` : ""}{shortKabName(t.kabName)})
+                </option>
+              ))}
+            </select>
+          </Section>
+        )}
+
+        {/* Baris Lokasi Berjenjang: Kabupaten/Kota -> Kecamatan */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Section label="Kabupaten / Kota">
+            <select
+              value={kabCode}
+              onChange={(e) => chooseKab(e.target.value)}
+              className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm font-normal text-[#334155] outline-none focus:border-[#2563A6]"
+            >
+              {kabOptions.map((kab) => (
+                <option key={kab.code} value={kab.code}>
+                  {kab.name}
+                </option>
+              ))}
+            </select>
+          </Section>
+
+          <Section label="Kecamatan">
+            <select
+              value={kecCode}
+              onChange={(e) => setKecCode(e.target.value)}
+              className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm font-normal text-[#334155] outline-none focus:border-[#2563A6]"
+            >
+              {kecOptions.map((k) => (
+                <option key={k.code} value={k.code}>
+                  {k.name}
+                </option>
+              ))}
+            </select>
+          </Section>
+        </div>
+
+        {/* Baris GPS Lokasi */}
+        <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5">
           <button
             type="button"
             onClick={locate}
-            className="flex items-center gap-2 rounded-xl border-2 border-[#2563EB] px-3 py-2.5 text-sm font-extrabold text-[#2563EB] active:bg-[#EAF1FE]"
+            className="inline-flex items-center gap-2 rounded-lg border border-[#CBDCEB] bg-white px-3 py-1.5 text-xs font-semibold text-[#17365D] transition hover:border-[#2563A6] hover:bg-[#EAF3FA]"
           >
-            {gpsState === "busy" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />}
+            {gpsState === "busy" ? <Loader2 className="h-4 w-4 animate-spin text-[#2563A6]" /> : <BrandIcon name="kompas" size={18} />}
             Pakai lokasi saya
           </button>
-          <span className="flex min-w-0 items-center gap-1 text-sm font-semibold text-[#52525B]">
-            <MapPin className="h-4 w-4 shrink-0" />
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-[#64748B]">
+            <BrandIcon name="pinLokasi" size={20} />
             <span className="truncate">{pointLabel}</span>
           </span>
+          {gpsState === "error" && <span className="text-xs font-normal text-[#B45309]">GPS tidak didapat; dipakai {pointLabel.toLowerCase()}.</span>}
+          {gpsFar && <span className="text-xs font-normal text-[#B45309]">Lokasi jauh dari kecamatan ini; dipakai {pointLabel.toLowerCase()}.</span>}
         </div>
-        {gpsState === "error" && <p className="mt-1 text-xs font-semibold text-[#B45309]">Lokasi tidak didapat; dipakai titik {pointLabel.toLowerCase()}.</p>}
-        {gpsFar && <p className="mt-1 text-xs font-semibold text-[#B45309]">Lokasi Anda jauh dari kecamatan ini; dipakai {pointLabel.toLowerCase()}.</p>}
-      </Section>
 
-      <Section label="Jenis bahaya">
-        <div className="grid grid-cols-3 gap-2">
-          {Object.entries(HAZARD_VISUAL).map(([id, h]) => (
+        {/* Baris 2 (2 Kolom di Desktop): Jenis Bahaya + Tingkat Urgensi */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Section label="Jenis bahaya">
+            <div className="grid grid-cols-3 gap-2">
+              {Object.entries(HAZARD_VISUAL).map(([id, h]) => {
+                const active = hazard === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setHazard(id)}
+                    className={`flex flex-col items-center gap-1.5 rounded-xl border-[1.5px] px-2 py-2.5 text-xs transition ${
+                      active
+                        ? "border-[#2563A6] bg-[#EAF3FA] font-semibold text-[#17365D]"
+                        : "border-[#E2E8F0] bg-white font-medium text-[#334155] hover:border-[#2563A6]"
+                    }`}
+                  >
+                    <BrandIcon name={HAZARD_BRAND_ICON[id] ?? "gunungApi"} size={34} />
+                    <span>{h.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </Section>
+
+          <Section label="Tingkat urgensi">
+            <div className="grid grid-cols-3 gap-2">
+              {(["rendah", "sedang", "tinggi"] as const).map((u) => {
+                const v = URGENCY_VISUAL[u];
+                const on = urgency === u;
+                return (
+                  <button
+                    key={u}
+                    type="button"
+                    onClick={() => setUrgency(u)}
+                    className="flex items-center justify-center rounded-xl border py-2.5 text-xs font-semibold transition"
+                    style={
+                      on
+                        ? { borderColor: v.color, backgroundColor: v.color, color: "#FFFFFF" }
+                        : { borderColor: "#E2E8F0", color: v.color, backgroundColor: "#FFFFFF" }
+                    }
+                  >
+                    {v.label}
+                  </button>
+                );
+              })}
+            </div>
+          </Section>
+        </div>
+
+        {/* Kebutuhan Warga (Tag Chips) */}
+        <Section label="Kebutuhan warga">
+          <div className="flex flex-wrap gap-1.5">
+            {[...portal.kebutuhanOpsi, ...needs.filter((n) => !portal.kebutuhanOpsi.includes(n))].map((n) => {
+              const on = needs.includes(n);
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => toggleNeed(n)}
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                    on ? "border-[#2563A6] bg-[#EAF3FA] text-[#17365D]" : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#2563A6]"
+                  }`}
+                >
+                  {on && <Check className="h-3 w-3 text-[#2563A6]" strokeWidth={2.5} />}
+                  {n}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-2.5 flex gap-2">
+            <input
+              value={custom}
+              onChange={(e) => setCustom(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCustom())}
+              maxLength={60}
+              placeholder="Tambah kebutuhan lain…"
+              className="min-w-0 flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-normal text-[#334155] outline-none focus:border-[#2563A6]"
+            />
             <button
-              key={id}
               type="button"
-              onClick={() => setHazard(id)}
-              className="flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-extrabold transition"
-              style={hazard === id ? { borderColor: h.color, backgroundColor: h.color, color: "#fff" } : { borderColor: "#E6E4DF", color: "#3F3F46", backgroundColor: "#fff" }}
+              onClick={addCustom}
+              disabled={custom.trim().length < 2}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#17365D] hover:border-[#2563A6] disabled:opacity-40"
+              aria-label="Tambah kebutuhan"
             >
-              <h.icon className="h-6 w-6" />
-              {h.label}
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section label="Kondisi yang terlihat">
-        <textarea
-          value={summary}
-          onChange={(e) => setSummary(e.target.value)}
-          maxLength={600}
-          rows={3}
-          placeholder="mis. Hujan abu tipis di halaman sekolah"
-          className="w-full resize-none rounded-xl border border-[#DDDAD3] bg-white px-3 py-3 text-base outline-none focus:border-[#141417]"
-        />
-      </Section>
-
-      <Section label="Kebutuhan warga">
-        <div className="flex flex-wrap gap-1.5">
-          {[...portal.kebutuhanOpsi, ...needs.filter((n) => !portal.kebutuhanOpsi.includes(n))].map((n) => {
-            const on = needs.includes(n);
-            return (
-              <button
-                key={n}
-                type="button"
-                onClick={() => toggleNeed(n)}
-                className={`rounded-full border-2 px-3 py-1.5 text-sm font-bold transition ${on ? "border-[#1E40AF] bg-[#1E40AF] text-white" : "border-[#E6E4DF] bg-white text-[#3F3F46]"}`}
-              >
-                {on && "✓ "}
-                {n}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-2 flex gap-2">
-          <input
-            value={custom}
-            onChange={(e) => setCustom(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCustom())}
-            maxLength={60}
-            placeholder="Kebutuhan lain"
-            className="min-w-0 flex-1 rounded-xl border border-[#DDDAD3] bg-white px-3 py-2 text-sm outline-none"
-          />
-          <button type="button" onClick={addCustom} disabled={custom.trim().length < 2} className="rounded-xl border border-[#E6E4DF] bg-white px-3 disabled:opacity-40" aria-label="Tambah kebutuhan">
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
-      </Section>
-
-      <Section label="Seberapa mendesak">
-        <div className="grid grid-cols-3 gap-2">
-          {(["rendah", "sedang", "tinggi"] as const).map((u) => {
-            const v = URGENCY_VISUAL[u];
-            const on = urgency === u;
-            return (
-              <button
-                key={u}
-                type="button"
-                onClick={() => setUrgency(u)}
-                className="rounded-xl border-2 py-3 text-base font-extrabold transition"
-                style={on ? { borderColor: v.color, backgroundColor: v.color, color: "#fff" } : { borderColor: "#E6E4DF", color: v.color, backgroundColor: "#fff" }}
-              >
-                {v.label}
-              </button>
-            );
-          })}
-        </div>
-      </Section>
-
-      <Section label="Foto (boleh tidak)">
-        {preview ? (
-          <div className="relative overflow-hidden rounded-xl border border-[#E6E4DF]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={preview} alt="Pratinjau foto laporan" className="max-h-64 w-full object-cover" />
-            <button type="button" onClick={() => pickPhoto(null)} className="absolute right-2 top-2 rounded-full bg-black/60 p-2 text-white" aria-label="Hapus foto">
-              <Trash2 className="h-4 w-4" />
+              <Plus className="h-4 w-4" />
+              Tambah
             </button>
           </div>
-        ) : (
-          <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-[#D4D0C8] bg-white py-6 text-[#52525B] active:bg-[#FAF9F7]">
-            <Camera className="h-8 w-8" />
-            <span className="text-sm font-extrabold">Ambil foto</span>
-            <input type="file" accept="image/jpeg,image/png" capture="environment" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0] ?? null)} />
-          </label>
-        )}
-        {photo && (
-          <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl bg-[#EAF1FE] px-3 py-3 text-sm font-semibold text-[#1E3A8A]">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#2563EB]" />
-            Saya setuju foto ini dipakai ESDM dan Pemda untuk verifikasi. Data lokasi di dalam foto dihapus otomatis.
-          </label>
-        )}
-      </Section>
+        </Section>
 
-      {error && <div className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</div>}
+        {/* Foto Lapangan ala Upload Box Referensi Gambar 2 */}
+        <Section label="Foto lapangan (opsional)">
+          {preview ? (
+            <div className="relative overflow-hidden rounded-xl border border-[#E2E8F0]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={preview} alt="Pratinjau foto laporan" className="max-h-64 w-full object-cover" />
+              <button type="button" onClick={() => pickPhoto(null)} className="absolute right-2 top-2 rounded-full bg-[#17365D]/85 p-2 text-white" aria-label="Hapus foto">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-[1.5px] border-dashed border-[#CBD5E1] bg-[#F7F9FC] px-4 py-6 text-center transition hover:border-[#2563A6]">
+              <BrandIcon name="kamera" size={44} />
+              <div>
+                <div className="text-xs font-semibold text-[#17365D]">Ambil atau pilih foto lapangan</div>
+                <div className="mt-0.5 text-[11px] font-normal text-[#64748B]">JPEG atau PNG · Maksimal 5 MB</div>
+              </div>
+              <span className="mt-1 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#334155]">
+                Pilih berkas
+              </span>
+              <input type="file" accept="image/jpeg,image/png" capture="environment" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0] ?? null)} />
+            </label>
+          )}
+          {photo && (
+            <label className="mt-2.5 flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#CBDCEB] bg-[#EAF3FA] px-3 py-2.5 text-xs font-normal leading-relaxed text-[#17365D]">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#2563A6]" />
+              Saya setuju foto ini dipakai ESDM dan Pemda untuk verifikasi. Data lokasi di dalam foto dihapus otomatis.
+            </label>
+          )}
+        </Section>
 
-      <button
-        type="button"
-        disabled={!canSend}
-        onClick={() => void send()}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2563EB] px-4 py-4 text-lg font-extrabold text-white shadow-sm transition active:bg-[#1D4ED8] disabled:bg-[#A1A1AA]"
-      >
-        {busy && <Loader2 className="h-5 w-5 animate-spin" />}
-        Kirim laporan
-      </button>
+        {/* Deskripsi Kondisi */}
+        <Section
+          label="Kondisi yang terlihat"
+          right={`${trimmedLen}/600`}
+        >
+          <textarea
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            maxLength={600}
+            rows={3}
+            placeholder="Jelaskan kondisi di lapangan, mis. Hujan abu tipis di halaman sekolah, jalan masih bisa dilalui…"
+            className="w-full resize-none rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm font-normal text-[#334155] outline-none focus:border-[#2563A6]"
+          />
+          {missingHint && (
+            <p className="mt-1.5 text-xs font-normal text-[#64748B]">{missingHint}</p>
+          )}
+        </Section>
+
+        {error && <div className="rounded-xl border border-[#DC3F3F]/30 bg-[#FEF2F2] px-3 py-2 text-xs font-normal text-[#DC3F3F]">{error}</div>}
+      </div>
+
+      {/* Footer Form ala Referensi Gambar 2 */}
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#F7F9FC] px-5 py-3.5">
+        <button
+          type="button"
+          onClick={resetForm}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-medium text-[#64748B] transition hover:border-[#17365D] hover:text-[#17365D] disabled:opacity-40"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Reset isian
+        </button>
+
+        <button
+          type="button"
+          disabled={!canSend}
+          onClick={() => void send()}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563A6] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#17365D] disabled:bg-[#94A3B8]"
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          Kirim laporan
+        </button>
+      </footer>
     </div>
   );
 }
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+function Section({ label, right, children }: { label: string; right?: string; children: React.ReactNode }) {
   return (
     <section>
-      <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-[#71717A]">{label}</div>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="text-xs font-bold uppercase tracking-wide text-[#64748B]">{label}</div>
+        {right && <span className="text-[11px] font-normal tabular-nums text-[#64748B]">{right}</span>}
+      </div>
       {children}
     </section>
   );

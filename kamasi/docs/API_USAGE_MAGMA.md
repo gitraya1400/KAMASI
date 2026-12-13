@@ -53,4 +53,4 @@ Snapshot diperbarui dengan `POST /api/admin/snapshot` saat server berjalan di `D
 | Guardrail zona tugas relawan | `my-location` (kelas zona per titik) + radius dari teks A |
 | Peta & penanda gunung api | `volcano/list`, `visual`, `helicorder` |
 | Dasbor: jeda MAGMA (M6) | `ven` (waktu kejadian) vs waktu pertama tercatat polling |
-| Tab Bukti: pemeriksaan aturan B | Semua teks rekomendasi tersimpan (`var`, `ground-movement`, `earthquake-tsunami`) |
+| Evaluasi aturan B (`/api/evaluasi`) | Semua teks rekomendasi tersimpan (`var`, `ground-movement`, `earthquake-tsunami`) |

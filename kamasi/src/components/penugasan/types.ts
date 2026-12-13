@@ -10,6 +10,9 @@ export interface BoardPayload {
   kebutuhan: KebutuhanView[];
   relawan: RelawanOption[];
   kategori: string[];
+  readOnly?: boolean;
+  scopeLevel?: "provinsi" | "kabupaten";
+  userName?: string;
 }
 
 export type TugasSaya = TugasView & { saya: PenugasanView };
@@ -17,6 +20,7 @@ export type TugasSaya = TugasView & { saya: PenugasanView };
 export interface LaporanSaya {
   id: string;
   kecName: string;
+  kabCode: string;
   kabName: string;
   hazard: string;
   summary: string;
@@ -37,6 +41,11 @@ export interface PortalPayload {
   lembar: Record<string, LembarRingkas>;
   laporanSaya: LaporanSaya[];
   kebutuhanOpsi: string[];
+  user?: {
+    name: string;
+    institution: string;
+    kabNames: string[];
+  };
 }
 
 /** fetch JSON dengan pesan galat yang sudah ramah pengguna */

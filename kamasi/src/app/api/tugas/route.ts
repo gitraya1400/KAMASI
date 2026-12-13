@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ensureDatabaseReady } from "@/lib/db";
-import { canActKab, requireApi } from "@/lib/auth";
+import { canActKab, isProvinsiSession, requireApi } from "@/lib/auth";
 import { writeAudit } from "@/lib/ops/audit";
 import { KATEGORI_TUGAS, loadLembarById, loadPenugasanBoard } from "@/lib/ops/penugasan";
 import { checkTaskZone } from "@/lib/ops/zona";
@@ -17,7 +17,14 @@ export async function GET(req: Request) {
   if (g.response) return g.response;
   const db = await ensureDatabaseReady();
   const board = await loadPenugasanBoard(db, g.session.kabScope);
-  return NextResponse.json({ ...board, kategori: KATEGORI_TUGAS });
+  const readOnly = isProvinsiSession(g.session);
+  return NextResponse.json({
+    ...board,
+    kategori: KATEGORI_TUGAS,
+    readOnly,
+    scopeLevel: readOnly ? "provinsi" : "kabupaten",
+    userName: g.session.name,
+  });
 }
 
 const CreateSchema = z.object({
@@ -38,6 +45,9 @@ const CreateSchema = z.object({
 export async function POST(req: Request) {
   const g = await requireApi(req, ["pemda"]);
   if (g.response) return g.response;
+  if (isProvinsiSession(g.session)) {
+    return NextResponse.json({ error: "Pemda Provinsi hanya memantau; pembuatan tugas dilakukan oleh Pemda Kab/Kota." }, { status: 403 });
+  }
   const parsed = CreateSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Isian tugas belum lengkap." }, { status: 400 });
   const b = parsed.data;

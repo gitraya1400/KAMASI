@@ -198,3 +198,8 @@ export function canReadKab(session: OpsSession, kabCode: string | null | undefin
 export function canActKab(session: OpsSession, kabCode: string | null | undefined): boolean {
   return session.role === "pemda" && !!kabCode && session.kabScope.includes(kabCode);
 }
+
+/** Akun Pemda Provinsi (cakupan lintas kab/kota se-provinsi): memantau & verifikasi, tidak membuat tugas lapangan kab/kota. */
+export function isProvinsiSession(session: OpsSession): boolean {
+  return session.role === "pemda" && (session.id.includes("prov") || session.kabScope.length >= 10);
+}

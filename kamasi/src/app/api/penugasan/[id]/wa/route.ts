@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseReady, parseJsonField } from "@/lib/db";
-import { canActKab, requireApi } from "@/lib/auth";
+import { canActKab, isProvinsiSession, requireApi } from "@/lib/auth";
 import { getServerConfig } from "@/lib/env";
 import { writeAudit } from "@/lib/ops/audit";
 import { loadLembarById } from "@/lib/ops/penugasan";
@@ -16,6 +16,9 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const g = await requireApi(req, ["pemda"]);
   if (g.response) return g.response;
+  if (isProvinsiSession(g.session)) {
+    return NextResponse.json({ error: "Pemda Provinsi hanya memantau; pengiriman pesan tugas dilakukan oleh Pemda Kab/Kota." }, { status: 403 });
+  }
   const { id } = await params;
 
   const db = await ensureDatabaseReady();

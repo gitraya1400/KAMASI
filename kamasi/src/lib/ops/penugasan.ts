@@ -298,6 +298,7 @@ export interface RelawanOption {
   name: string;
   institution: string;
   kabCodes: string[];
+  kabNames: string[];
   hasWa: boolean;
   aktif: number;
 }
@@ -332,9 +333,15 @@ export async function loadPenugasanBoard(db: DbExecutor, scope: string[]) {
         ORDER BY CASE r.urgency WHEN 'tinggi' THEN 0 WHEN 'sedang' THEN 1 ELSE 2 END, r.created_at DESC`,
       [scope]
     ),
-    db.query<{ id: string; name: string; institution: string; wa_number: string | null; kab_codes: string[]; aktif: number }>(
+    db.query<{ id: string; name: string; institution: string; wa_number: string | null; kab_codes: string[]; kab_names: string[]; aktif: number }>(
       `SELECT u.id, u.name, u.institution, u.wa_number,
               ARRAY(SELECT w.kab_code FROM wilayah_kerja w WHERE w.user_id = u.id ORDER BY w.kab_code) AS kab_codes,
+              ARRAY(
+                SELECT COALESCE(a.name, w.kab_code)
+                  FROM wilayah_kerja w LEFT JOIN admin_areas a ON a.code = w.kab_code
+                 WHERE w.user_id = u.id
+                 ORDER BY w.kab_code
+              ) AS kab_names,
               (SELECT COUNT(*)::int FROM penugasan p WHERE p.relawan_id = u.id AND p.status = ANY($2::text[])) AS aktif
          FROM ops_users u
         WHERE u.role = 'relawan' AND u.is_active = TRUE
@@ -367,6 +374,7 @@ export async function loadPenugasanBoard(db: DbExecutor, scope: string[]) {
     name: r.name,
     institution: r.institution,
     kabCodes: r.kab_codes,
+    kabNames: r.kab_names,
     hasWa: Boolean(r.wa_number),
     aktif: Number(r.aktif),
   }));
@@ -387,6 +395,7 @@ export async function loadRelawanPortal(db: DbExecutor, userId: string, scope: s
     db.query<{
       id: string;
       kec_name: string;
+      kab_code: string;
       kab_name: string;
       hazard_type: string;
       condition_summary: string;
@@ -400,7 +409,7 @@ export async function loadRelawanPortal(db: DbExecutor, userId: string, scope: s
       penugasan_id: string | null;
       created_at: string;
     }>(
-      `SELECT id, kec_name, kab_name, hazard_type, condition_summary, needs_list, urgency, photo_path, status_teknis,
+      `SELECT id, kec_name, kab_code, kab_name, hazard_type, condition_summary, needs_list, urgency, photo_path, status_teknis,
               status_kebutuhan, teknis_catatan, kebutuhan_catatan, penugasan_id, created_at
          FROM laporan_lapangan WHERE reporter_id = $1 ORDER BY created_at DESC LIMIT 50`,
       [userId]
@@ -430,6 +439,7 @@ export async function loadRelawanPortal(db: DbExecutor, userId: string, scope: s
     laporanSaya: laporan.map((r) => ({
       id: r.id,
       kecName: r.kec_name,
+      kabCode: r.kab_code,
       kabName: r.kab_name,
       hazard: r.hazard_type,
       summary: r.condition_summary,

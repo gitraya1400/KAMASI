@@ -1,72 +1,68 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, Check, CircleDashed, Inbox, Landmark, Loader2, Mountain, Send, X, type LucideIcon } from "lucide-react";
-import { Chip, SimChip } from "@/components/ui/bits";
+import { Check, Clock, Landmark, Loader2, Mountain, Send, X, type LucideIcon } from "lucide-react";
+import { Lambang } from "@/components/admin/Lambang";
+import { BrandIcon, HAZARD_BRAND_ICON } from "@/components/ui/bits";
+import { PolaJaring } from "@/components/ui/PolaJaring";
 import { HAZARD_VISUAL, fmtDur } from "@/components/ui/tokens";
 import { shortKabName } from "@/components/ui/roles";
 import type { DasborPayload, ReportRow } from "@/components/dasbor/types";
 
 type Lane = "teknis" | "kebutuhan";
+type UrgencyFilter = "semua" | ReportRow["urgency"];
 
-const STATUS_VISUAL: Record<string, { label: string; color: string; soft: string; icon: LucideIcon }> = {
-  belum: { label: "Belum diperiksa", color: "#52525B", soft: "#F4F4F5", icon: CircleDashed },
-  terverifikasi: { label: "Terverifikasi", color: "#fff", soft: "#0F8A5F", icon: Check },
-  ditolak: { label: "Ditolak", color: "#9F1239", soft: "#FFE4E6", icon: X },
-  perlu_evaluasi_pvmbg: { label: "Evaluasi PVMBG", color: "#5B21B6", soft: "#EDE9FE", icon: Send },
+const STATUS_TEXT: Record<string, { label: string; short: string; color: string; bg: string; border: string; icon: LucideIcon }> = {
+  belum: { label: "Belum diperiksa", short: "Belum", color: "#64748B", bg: "#F7F9FC", border: "#E2E8F0", icon: Clock },
+  terverifikasi: { label: "Terverifikasi", short: "Terverifikasi", color: "#15803D", bg: "#ECFDF5", border: "#BBF7D0", icon: Check },
+  ditolak: { label: "Ditolak", short: "Ditolak", color: "#DC3F3F", bg: "#FEF2F2", border: "#FECACA", icon: X },
+  perlu_evaluasi_pvmbg: { label: "Evaluasi PVMBG", short: "Evaluasi", color: "#2563A6", bg: "#EAF3FA", border: "#BFDBFE", icon: Send },
 };
 
-const URGENCY_VISUAL: Record<ReportRow["urgency"], { label: string; color: string }> = {
-  tinggi: { label: "Mendesak", color: "#DC2626" },
-  sedang: { label: "Sedang", color: "#F59E0B" },
-  rendah: { label: "Rendah", color: "#3B82F6" },
+const URGENCY_PILL: Record<ReportRow["urgency"], { label: string; bg: string; text: string; border: string }> = {
+  tinggi: { label: "Mendesak", bg: "#FEF2F2", text: "#DC3F3F", border: "#FECACA" },
+  sedang: { label: "Sedang", bg: "#FFFBEB", text: "#B45309", border: "#FDE68A" },
+  rendah: { label: "Rendah", bg: "#F7F9FC", text: "#334155", border: "#E2E8F0" },
 };
 
-const LANE_META: Record<Lane, { label: string; icon: LucideIcon; actions: Array<{ status: string; label: string; needsNote?: boolean }> }> = {
+const LANE_META: Record<Lane, { label: string; roleName: string; icon: LucideIcon; actions: Array<{ status: string; label: string; needsNote?: boolean }> }> = {
   teknis: {
-    label: "Teknis · ESDM",
+    label: "Pemeriksaan Teknis (ESDM)",
+    roleName: "ESDM",
     icon: Mountain,
     actions: [
-      { status: "terverifikasi", label: "Terverifikasi" },
-      { status: "perlu_evaluasi_pvmbg", label: "Evaluasi PVMBG", needsNote: true },
+      { status: "terverifikasi", label: "Setujui" },
+      { status: "perlu_evaluasi_pvmbg", label: "Evaluasi", needsNote: true },
       { status: "ditolak", label: "Tolak", needsNote: true },
     ],
   },
   kebutuhan: {
-    label: "Kebutuhan · Pemda",
+    label: "Pemeriksaan Kebutuhan (Pemda)",
+    roleName: "Pemda",
     icon: Landmark,
     actions: [
-      { status: "terverifikasi", label: "Terverifikasi" },
+      { status: "terverifikasi", label: "Setujui" },
       { status: "ditolak", label: "Tolak", needsNote: true },
     ],
   },
 };
 
-function LanePill({ lane, status, mine }: { lane: Lane; status: string; mine: boolean }) {
-  const s = STATUS_VISUAL[status] ?? STATUS_VISUAL.belum;
-  const L = LANE_META[lane];
-  return (
-    <div className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 ${mine ? "border-[#141417]/15 bg-white" : "border-transparent bg-[#FAFAF9]"}`}>
-      <L.icon className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
-      <span className="text-[11px] font-bold text-[#71717A]">{L.label}</span>
-      <Chip color={s.color} soft={s.soft} icon={s.icon} className="ml-auto">
-        {s.label}
-      </Chip>
-    </div>
-  );
-}
-
+/** Kartu laporan bergaya clean: logo kiri atas, badge kanan atas, judul & tag rata kiri, footer status + tombol aksi. */
 function ReportCard({ r, lane, nowMs, onDone }: { r: ReportRow; lane: Lane; nowMs: number; onDone: () => void }) {
   const mine = r[lane];
+  const otherLane: Lane = lane === "teknis" ? "kebutuhan" : "teknis";
   const [editing, setEditing] = useState(mine.status === "belum");
   const [pending, setPending] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   const hz = HAZARD_VISUAL[r.hazard] ?? HAZARD_VISUAL.VOLCANO;
-  const urg = URGENCY_VISUAL[r.urgency];
+  const urg = URGENCY_PILL[r.urgency];
   const meta = LANE_META[lane];
   const ago = (nowMs - new Date(r.createdAt).getTime()) / 60_000;
+  const mineVisual = STATUS_TEXT[mine.status] ?? STATUS_TEXT.belum;
+  const otherVisual = STATUS_TEXT[r[otherLane].status] ?? STATUS_TEXT.belum;
 
   const submit = async (status: string) => {
     setBusy(true);
@@ -102,97 +98,165 @@ function ReportCard({ r, lane, nowMs, onDone }: { r: ReportRow; lane: Lane; nowM
   };
 
   return (
-    <article className="flex flex-col rounded-2xl border border-[#E6E4DF] bg-white" style={{ borderTop: `4px solid ${urg.color}` }}>
-      <div className="flex items-start gap-3 px-4 pt-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white" style={{ backgroundColor: hz.color }}>
-          <hz.icon className="h-5 w-5" />
+    <article className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 transition hover:border-[#CBD5E1]">
+      {/* Header Kartu: Logo + Nama Kecamatan & Daerah (kiri) | Status Partner & Urgensi (kanan) */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-1.5">
+            <Lambang kode={r.kabCode} nama={r.kabName} size={30} />
+          </div>
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-semibold leading-snug text-[#17365D]">{r.kecName}</h3>
+            <p className="truncate text-xs font-normal text-[#64748B]">
+              {shortKabName(r.kabName)} · {fmtDur(ago)} lalu
+            </p>
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-base font-extrabold text-[#141417]">{r.kecName}</span>
-            <span className="text-xs font-medium text-[#71717A]">{shortKabName(r.kabName)}</span>
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-            <Chip color="#fff" soft={urg.color}>
-              {urg.label}
-            </Chip>
-            {r.hasPhoto && <Chip icon={Camera}>Foto</Chip>}
-            {r.isSimulation && <SimChip />}
-            <span className="text-xs font-semibold text-[#A1A1AA]">{fmtDur(ago)} lalu</span>
-          </div>
+
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span
+            className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium"
+            style={{ backgroundColor: urg.bg, color: urg.text, borderColor: urg.border }}
+          >
+            {urg.label}
+          </span>
+          {(() => {
+            const OtherIcon = otherVisual.icon;
+            return (
+              <span
+                className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium"
+                style={{ backgroundColor: otherVisual.bg, color: otherVisual.color, borderColor: otherVisual.border }}
+                title={LANE_META[otherLane].label}
+              >
+                <OtherIcon className="h-3 w-3 shrink-0" />
+                <span>
+                  {LANE_META[otherLane].roleName} {otherVisual.short}
+                </span>
+              </span>
+            );
+          })()}
         </div>
       </div>
 
-      <div className="flex gap-3 px-4 pt-2">
-        <p className="flex-1 text-sm leading-snug text-[#27272A]">{r.summary}</p>
+      {/* Ringkasan Kondisi & Foto Opsional dalam Kotak Halus */}
+      <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#F1F5F9] bg-[#F7F9FC] p-3.5">
+        <p className="flex-1 text-sm font-normal leading-relaxed text-[#334155]">{r.summary}</p>
         {r.hasPhoto && (
-          <a href={`/api/laporan/${r.id}/foto`} target="_blank" rel="noopener noreferrer" className="shrink-0" title="Buka foto">
+          <a href={`/api/laporan/${r.id}/foto`} target="_blank" rel="noopener noreferrer" className="shrink-0" title="Buka foto laporan">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/laporan/${r.id}/foto`} alt="Foto laporan" loading="lazy" className="h-16 w-16 rounded-xl border border-[#E6E4DF] object-cover" />
+            <img src={`/api/laporan/${r.id}/foto`} alt="Foto laporan" loading="lazy" className="h-14 w-14 rounded-lg border border-[#E2E8F0] object-cover" />
           </a>
         )}
       </div>
-      {r.needs.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 px-4 pt-2">
-          {r.needs.map((n) => (
-            <Chip key={n} color="#1E40AF" soft="#DBEAFE">
-              {n}
-            </Chip>
-          ))}
-        </div>
-      )}
 
-      <div className="mt-3 space-y-1.5 px-4">
-        <LanePill lane={lane} status={mine.status} mine />
-        <LanePill lane={lane === "teknis" ? "kebutuhan" : "teknis"} status={r[lane === "teknis" ? "kebutuhan" : "teknis"].status} mine={false} />
-        {mine.catatan && !editing && <p className="px-1 text-xs italic text-[#71717A]">“{mine.catatan}”</p>}
+      {/* Tag Bahaya & Kebutuhan */}
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#17365D]">
+          <BrandIcon name={HAZARD_BRAND_ICON[r.hazard] ?? "gunungApi"} size={16} />
+          {hz.label}
+        </span>
+        {r.needs.map((n) => (
+          <span key={n} className="rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-normal text-[#334155]">
+            {n}
+          </span>
+        ))}
       </div>
 
-      <div className="mt-auto px-4 pb-3 pt-3">
-        {editing ? (
-          <div className="space-y-2">
-            {pending && (
-              <input
-                autoFocus
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder={pending === "ditolak" ? "Alasan ditolak" : "Apa yang perlu dievaluasi"}
-                className="w-full rounded-xl border border-[#DDDAD3] px-3 py-2 text-sm outline-none focus:border-[#141417]"
-              />
-            )}
-            {error && <div className="rounded-lg bg-rose-50 px-3 py-1.5 text-sm font-medium text-rose-700">{error}</div>}
-            <div className="flex gap-1.5">
-              {meta.actions.map((a, i) => {
-                const active = pending === a.status;
-                const primary = i === 0;
-                const disabled = busy || mine.status === a.status || (active && note.trim().length < 3);
-                return (
-                  <button
-                    key={a.status}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => choose(a)}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-extrabold transition disabled:opacity-40 ${
-                      primary ? "flex-1 bg-[#0F8A5F] text-white hover:bg-[#0B6E4B]" : active ? "bg-[#141417] text-white" : "border border-[#E6E4DF] text-[#3F3F46] hover:bg-[#FAF9F7]"
-                    }`}
-                  >
-                    {busy && active && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {active ? "Kirim" : a.label}
-                  </button>
-                );
-              })}
+      {mine.catatan && !editing && (
+        <p className="mt-2.5 text-xs font-normal italic text-[#64748B]">“{mine.catatan}”</p>
+      )}
+
+      {/* Garis Pemisah & Footer Aksi */}
+      <div className="mt-auto pt-4">
+        <div className="border-t border-[#E2E8F0] pt-3.5">
+          {editing ? (
+            <div className="space-y-3">
+              {pending && (
+                <input
+                  autoFocus
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder={pending === "ditolak" ? "Tulis alasan penolakan (min. 3 huruf)" : "Tulis hal yang perlu dievaluasi"}
+                  className="w-full rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2 text-xs font-normal text-[#334155] outline-none focus:border-[#2563A6] focus:bg-white"
+                />
+              )}
+              {error && <div className="rounded-lg bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-normal text-[#DC3F3F]">{error}</div>}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {(() => {
+                  const MineIcon = mineVisual.icon;
+                  return (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: mineVisual.color }} title={LANE_META[lane].label}>
+                      <MineIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{mineVisual.label}</span>
+                    </span>
+                  );
+                })()}
+
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  {meta.actions.slice(1).map((a) => {
+                    const active = pending === a.status;
+                    const disabled = busy || mine.status === a.status || (active && note.trim().length < 3);
+                    return (
+                      <button
+                        key={a.status}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => choose(a)}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-medium transition disabled:opacity-40 ${
+                          active
+                            ? "border-[#DC3F3F] bg-[#DC3F3F] text-white"
+                            : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#17365D] hover:text-[#17365D]"
+                        }`}
+                      >
+                        {busy && active && <Loader2 className="h-3 w-3 animate-spin" />}
+                        {active ? "Kirim" : a.label}
+                      </button>
+                    );
+                  })}
+                  {(() => {
+                    const primary = meta.actions[0];
+                    const disabled = busy || mine.status === primary.status;
+                    return (
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => choose(primary)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#17365D] px-3.5 py-2 text-xs font-medium text-white transition hover:bg-[#2563A6] disabled:opacity-40"
+                      >
+                        {busy && !pending && <Loader2 className="h-3 w-3 animate-spin" />}
+                        {primary.label}
+                      </button>
+                    );
+                  })()}
+                </div>
+              </div>
               {mine.status !== "belum" && (
-                <button type="button" onClick={() => setEditing(false)} className="rounded-xl px-2 text-sm font-semibold text-[#71717A]">
-                  Batal
+                <button type="button" onClick={() => setEditing(false)} className="text-xs font-normal text-[#64748B] hover:text-[#17365D]">
+                  Batal ubah
                 </button>
               )}
             </div>
-          </div>
-        ) : (
-          <button type="button" onClick={() => setEditing(true)} className="text-xs font-bold text-[#71717A] underline-offset-2 hover:underline">
-            Ubah keputusan
-          </button>
-        )}
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {(() => {
+                const MineIcon = mineVisual.icon;
+                return (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: mineVisual.color }} title={LANE_META[lane].label}>
+                    <MineIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{mineVisual.label}</span>
+                  </span>
+                );
+              })()}
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="ml-auto shrink-0 rounded-lg bg-[#17365D] px-3.5 py-2 text-xs font-medium text-white transition hover:bg-[#2563A6]"
+              >
+                Ubah status
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -201,49 +265,141 @@ function ReportCard({ r, lane, nowMs, onDone }: { r: ReportRow; lane: Lane; nowM
 export default function VerifikasiPanel({ data, onChanged }: { data: DasborPayload; onChanged: () => void }) {
   const lane = data.lane;
   const [filter, setFilter] = useState<"perlu" | "semua">("perlu");
+  const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilter>("semua");
   const nowMs = new Date(data.generatedAt).getTime();
+
   const pending = data.reports.filter((r) => r[lane].status === "belum");
-  const shown = filter === "perlu" ? pending : data.reports;
+  const verifiedCount = data.reports.filter((r) => r[lane].status === "terverifikasi").length;
+  const baseList = filter === "perlu" ? pending : data.reports;
+  const shown = urgencyFilter === "semua" ? baseList : baseList.filter((r) => r.urgency === urgencyFilter);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {(
-          [
-            { id: "perlu", label: "Perlu diperiksa", n: pending.length },
-            { id: "semua", label: "Semua laporan", n: data.reports.length },
-          ] as const
-        ).map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setFilter(f.id)}
-            className={`flex items-center gap-2 rounded-xl border-2 px-3 py-1.5 text-sm font-bold transition ${
-              filter === f.id ? "border-[#141417] bg-[#141417] text-white" : "border-[#E6E4DF] bg-white text-[#3F3F46]"
+    <div className="space-y-4">
+      {/* Chevron Progress Bar 3 Langkah ala Referensi (tanpa shadow & gradient) */}
+      <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white sm:grid-cols-3">
+        {[
+          {
+            label: `1. Laporan Masuk (${data.reports.length})`,
+            bg: "#17365D",
+            text: "#FFFFFF",
+            clip: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)",
+          },
+          {
+            label: `2. ${LANE_META[lane].roleName} Periksa (${pending.length})`,
+            bg: pending.length > 0 ? "#2563A6" : "#EAF3FA",
+            text: pending.length > 0 ? "#FFFFFF" : "#17365D",
+            clip: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)",
+          },
+          {
+            label: `3. Terverifikasi (${verifiedCount})`,
+            bg: verifiedCount > 0 ? "#26966F" : "#FFFFFF",
+            text: verifiedCount > 0 ? "#FFFFFF" : "#334155",
+            clip: "polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%)",
+          },
+        ].map((step, i) => (
+          <div
+            key={step.label}
+            className={`flex items-center justify-center px-5 py-3 text-center text-xs font-semibold sm:text-sm ${
+              i > 0 ? "border-t border-[#E2E8F0] sm:border-t-0 sm:-ml-3.5" : ""
             }`}
+            style={{
+              backgroundColor: step.bg,
+              color: step.text,
+              clipPath: step.clip,
+            }}
           >
-            {f.label}
-            <span className={`rounded-full px-1.5 text-xs tabular-nums ${filter === f.id ? "bg-white/20" : "bg-[#F4F4F5]"}`}>{f.n}</span>
-          </button>
+            <span className="truncate">{step.label}</span>
+          </div>
         ))}
-        <span className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-[#71717A]">
-          {lane === "teknis" ? <Mountain className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
-          Anda memeriksa {lane === "teknis" ? "sisi teknis geologi" : "sisi kebutuhan warga"}
-        </span>
       </div>
 
+      {/* Toolbar Filter Terpadu: Status (kiri) + Urgensi (kanan) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-2.5">
+        <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-white p-0.5">
+          {(
+            [
+              { id: "perlu", label: `Perlu diperiksa (${pending.length})` },
+              { id: "semua", label: `Semua (${data.reports.length})` },
+            ] as const
+          ).map((f) => {
+            const active = filter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  active ? "bg-[#17365D] text-white" : "text-[#64748B] hover:text-[#17365D]"
+                }`}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-normal text-[#64748B]">Urgensi:</span>
+          <div className="inline-flex flex-wrap rounded-lg border border-[#E2E8F0] bg-white p-0.5">
+            {(
+              [
+                { id: "semua", label: "Semua" },
+                { id: "tinggi", label: "Mendesak" },
+                { id: "sedang", label: "Sedang" },
+                { id: "rendah", label: "Rendah" },
+              ] as const
+            ).map((u) => {
+              const active = urgencyFilter === u.id;
+              return (
+                <button
+                  key={u.id}
+                  type="button"
+                  onClick={() => setUrgencyFilter(u.id)}
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+                    active ? "bg-[#EAF3FA] text-[#17365D]" : "text-[#64748B] hover:text-[#334155]"
+                  }`}
+                >
+                  {u.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Daftar Kartu Laporan */}
       {shown.length === 0 ? (
-        <div className="flex h-48 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4D0C8] text-[#71717A]">
-          <Inbox className="h-7 w-7" />
-          <span className="text-sm font-semibold">{filter === "perlu" ? "Semua laporan sudah diperiksa" : "Belum ada laporan lapangan"}</span>
+        <div className="flex h-48 flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F9FC] text-[#64748B]">
+          <BrandIcon name="dokumen" size={44} />
+          <span className="text-sm font-normal">
+            {filter === "perlu" && urgencyFilter === "semua"
+              ? "Semua laporan sudah diperiksa."
+              : "Tidak ada laporan yang cocok dengan filter ini."}
+          </span>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((r) => (
             <ReportCard key={`${r.id}:${r[lane].status}`} r={r} lane={lane} nowMs={nowMs} onDone={onChanged} />
           ))}
         </div>
       )}
+
+      {/* Latar Pattern Jaring Halus di Bagian Bawah Panel Verifikasi */}
+      <div className="relative overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-5 py-4">
+        <PolaJaring warna="#2563A6" skala={0.85} className="opacity-[0.1]" />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs font-normal text-[#64748B]">
+          <div className="flex items-center gap-2.5">
+            <BrandIcon name="dokumen" size={26} />
+            <span>
+              Laporan yang disetujui pada jalur <span className="font-medium text-[#17365D]">{LANE_META[lane].label}</span> akan langsung memperbarui penanda terverifikasi di Peta.
+            </span>
+          </div>
+          <span className="font-medium text-[#17365D]">
+            {verifiedCount} dari {data.reports.length} laporan terverifikasi
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

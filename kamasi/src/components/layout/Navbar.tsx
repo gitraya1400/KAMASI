@@ -49,7 +49,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md no-print">
       <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <Link href={user ? user.home : "/masuk"} className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#17365D] text-white shadow-sm">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#17365D] text-white">
             <Flame className="h-5 w-5" />
           </div>
           <span className="text-base font-bold tracking-tight text-[#17365D]">SIAGA OPS</span>
@@ -65,7 +65,7 @@ export default function Navbar() {
                   key={item.href}
                   href={item.href}
                   className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                    active ? "text-white shadow-sm" : "text-[#334155] hover:bg-[#EAF3FA] hover:text-[#17365D]"
+                    active ? "text-white" : "text-[#334155] hover:bg-[#EAF3FA] hover:text-[#17365D]"
                   }`}
                   style={active && rv ? { backgroundColor: rv.color } : undefined}
                 >

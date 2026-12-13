@@ -97,7 +97,7 @@ flowchart LR
 
 ## 5. Bukti
 
-`GET /api/evaluasi` (ESDM/Admin) menghitung ulang pemeriksaan aturan usulan B pada seluruh teks resmi di basis data dan membaca hasil uji mundur (`uji_mundur_dampak`, data di `data/ujimundur/`). Hasilnya tampil di dasbor ESDM, tab **Bukti**.
+`GET /api/evaluasi` (ESDM/Admin) menghitung ulang pemeriksaan aturan usulan B pada seluruh teks resmi di basis data dan membaca hasil uji mundur (`uji_mundur_dampak`, data di `data/ujimundur/`). Hasilnya tersedia melalui endpoint tersebut untuk keperluan audit dan pengujian.
 
 ## 6. Sinkron manual
 

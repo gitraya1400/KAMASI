@@ -16,7 +16,15 @@ export async function GET(req: Request) {
   if (g.response) return g.response;
   const db = await ensureDatabaseReady();
   const portal = await loadRelawanPortal(db, g.session.id, g.session.kabScope);
-  return NextResponse.json({ ...portal, kebutuhanOpsi: KEBUTUHAN_OPSI });
+  return NextResponse.json({
+    ...portal,
+    kebutuhanOpsi: KEBUTUHAN_OPSI,
+    user: {
+      name: g.session.name,
+      institution: g.session.institution,
+      kabNames: g.session.kabNames,
+    },
+  });
 }
 
 const OfferSchema = z.object({

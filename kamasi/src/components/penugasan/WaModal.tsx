@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, ExternalLink, MessageCircle, UserRoundSearch, X } from "lucide-react";
+import { Check, Copy, ExternalLink, UserRoundSearch, X } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/bits";
 
 const WA_GREEN = "#25D366";
 
@@ -49,28 +50,33 @@ export default function WaModal({ msg, relawanName, onClose }: { msg: WaMessage;
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-black/50 p-2 backdrop-blur-sm sm:p-4">
-      <div className="w-full max-w-[560px] overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <header className="flex items-center gap-3 px-5 py-3 text-white" style={{ backgroundColor: "#075E54" }}>
-          <MessageCircle className="h-5 w-5" />
-          <h2 className="flex-1 text-base font-extrabold">Pesan untuk {relawanName}</h2>
+    <div
+      className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-[#17365D]/40 p-2 sm:p-5"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="my-auto w-full max-w-[560px] overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+        <header className="flex items-center gap-3 px-5 py-3.5 text-white" style={{ backgroundColor: "#075E54" }}>
+          <WhatsAppIcon className="h-5 w-5" />
+          <h2 className="flex-1 text-base font-semibold">Pesan WhatsApp untuk {relawanName}</h2>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 hover:bg-white/10" aria-label="Tutup">
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </header>
 
         <div className="max-h-[55vh] overflow-y-auto bg-[#ECE5DD] p-4">
-          <div className="ml-auto max-w-[95%] rounded-2xl rounded-tr-sm bg-[#DCF8C6] px-3 py-2 text-[13px] leading-snug text-[#111B21] shadow-sm [overflow-wrap:anywhere]">
+          <div className="ml-auto max-w-[95%] rounded-2xl rounded-tr-sm border border-[#C6E5B1] bg-[#DCF8C6] px-3.5 py-2.5 text-[13px] font-normal leading-relaxed text-[#111B21] [overflow-wrap:anywhere]">
             <WaText text={msg.isi} />
           </div>
-          {error && <div className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</div>}
+          {error && <div className="mt-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-normal text-[#DC3F3F]">{error}</div>}
         </div>
 
-        <div className="space-y-2 p-4">
+        <div className="space-y-3 p-4">
           {!msg.adaNomor && (
-            <div className="flex items-center gap-2 rounded-xl bg-[#FEF3C7] px-3 py-2 text-sm font-semibold text-[#92400E]">
+            <div className="flex items-center gap-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs font-medium text-[#92400E]">
               <UserRoundSearch className="h-4 w-4 shrink-0" />
-              Nomor relawan belum terdaftar. Pilih kontaknya di WhatsApp.
+              Nomor relawan belum terdaftar. Pilih kontaknya langsung di WhatsApp.
             </div>
           )}
           <div className="flex gap-2">
@@ -78,18 +84,22 @@ export default function WaModal({ msg, relawanName, onClose }: { msg: WaMessage;
               href={msg.tautan}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-extrabold text-white hover:brightness-95"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95"
               style={{ backgroundColor: WA_GREEN }}
             >
-              <ExternalLink className="h-5 w-5" />
+              <WhatsAppIcon className="h-4 w-4" />
               Buka WhatsApp
+              <ExternalLink className="h-3.5 w-3.5 opacity-80" />
             </a>
-            <button type="button" onClick={() => void copy()} className="flex items-center gap-2 rounded-xl border border-[#E6E4DF] px-4 py-3 text-sm font-bold text-[#3F3F46] hover:bg-[#FAF9F7]">
-              {copied ? <Check className="h-4 w-4 text-[#0F8A5F]" /> : <Copy className="h-4 w-4" />}
+            <button
+              type="button"
+              onClick={() => void copy()}
+              className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-medium text-[#334155] hover:border-[#17365D] hover:text-[#17365D]"
+            >
+              {copied ? <Check className="h-4 w-4 text-[#26966F]" /> : <Copy className="h-4 w-4" />}
               {copied ? "Tersalin" : "Salin"}
             </button>
           </div>
-          <p className="text-center text-xs font-semibold text-[#A1A1AA]">Teks resmi dikutip apa adanya · tercatat di jejak audit</p>
         </div>
       </div>
     </div>,
