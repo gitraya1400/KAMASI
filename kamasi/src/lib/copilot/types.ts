@@ -87,12 +87,20 @@ export interface SandboxOriginSession {
   path: string;
 }
 
+/** Adegan yang sedang tampil di auto-demo: interlude antarperan, langkah aksi, atau penutup */
+export type CopilotAdegan =
+  | { jenis: "interlude"; bab: number; fase: number }
+  | { jenis: "langkah" }
+  | { jenis: "penutup" };
+
 export interface SandboxState {
   active: boolean;
   stepIndex: number;
   autoPlay: boolean;
   minimized: boolean;
   completedStepIds: string[];
+  /** Opsional agar cache lama di sessionStorage tetap terbaca */
+  adegan?: CopilotAdegan;
   origin: SandboxOriginSession;
   currentActor: {
     id: string;
@@ -146,6 +154,8 @@ export interface CopilotTourStep {
   actionLabel: string;
   /** Label setelah aksi langkah ini dijalankan */
   actionDoneLabel: string;
+  /** Petunjuk bernomor di dekat elemen target (maks. 2 baris pendek) */
+  petunjuk: string[];
 }
 
 export type { LaporanSaya };

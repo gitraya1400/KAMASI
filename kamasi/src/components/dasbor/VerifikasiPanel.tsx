@@ -378,7 +378,7 @@ export default function VerifikasiPanel({ data, onChanged }: { data: DasborPaylo
           </span>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div data-tour="dasbor-laporan-grid" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((r) => (
             <ReportCard key={`${r.id}:${r[lane].status}`} r={r} lane={lane} nowMs={nowMs} onDone={onChanged} />
           ))}

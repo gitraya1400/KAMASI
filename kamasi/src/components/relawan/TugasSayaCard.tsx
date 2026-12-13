@@ -26,7 +26,7 @@ export function ZonaRules({ lembar }: { lembar: LembarRingkas }) {
   return (
     <div className="space-y-2">
       {lembar.klausaLarangan.length > 0 && (
-        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3.5">
+        <div data-tour="relawan-zona-larangan" className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3.5">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#DC3F3F]">
             <ShieldBan className="h-4 w-4 shrink-0" />
             <span>Dilarang masuk</span>
@@ -99,6 +99,7 @@ function Head({ t }: { t: TugasView }) {
           </span>
           {zl && (
             <span
+              data-tour="relawan-zona-chip"
               className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-medium text-[#92400E]"
               title={t.zonaSumber === "estimasi" ? "Perkiraan dari data kecamatan" : "Peta KRB MAGMA"}
             >

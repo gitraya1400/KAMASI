@@ -15,7 +15,8 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
     highlight:
       "Pipeline otomatis menilai tingkat paparan penduduk zona bahaya KRB serta memantau batas waktu respons tiap daerah.",
     actionLabel: "Simulasikan G. Marapi (Siaga)",
-    actionDoneLabel: "Lembar G. Marapi Siaga terbit di cache",
+    actionDoneLabel: "Lembar G. Marapi Siaga terbit, kecamatan terdampak masuk antrean",
+    petunjuk: ["G. Marapi naik ke Level III Siaga", "Klik simulasi agar kecamatan terdampak dihitung"],
   },
   {
     id: "step-2-esdm-cctv",
@@ -30,7 +31,8 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
       "Dari peta yang sama, petugas dapat membuka panel gunung api mana pun untuk memantau CCTV resmi MAGMA Indonesia serta membaca pengamatan visual & rekomendasi VAR terbaru tanpa menutupi peta.",
     highlight: "Feed kamera diambil lewat proxy aman MAGMA PVMBG dengan fallback foto visual VAR resmi.",
     actionLabel: "Buka Pantauan CCTV Gunung Api",
-    actionDoneLabel: "Panel CCTV & visual MAGMA terbuka",
+    actionDoneLabel: "Panel CCTV dan visual MAGMA terbuka",
+    petunjuk: ["Buka tab Kejadian di panel kanan", "Pilih gunung api untuk melihat CCTV MAGMA"],
   },
   {
     id: "step-3-pemda-konfirmasi",
@@ -46,7 +48,8 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
     highlight:
       "Empat tahap utama — rekomendasi terbit, diterima Pemda, tindak lanjut awal, hingga penanganan selesai — tercatat waktunya; bila melewati batas waktu respons, sistem otomatis mengirim eskalasi.",
     actionLabel: "Konfirmasi Diterima & Catat Tindak Lanjut",
-    actionDoneLabel: "Penerimaan & tindak lanjut awal Sungai Pua tercatat",
+    actionDoneLabel: "Sungai Pua diterima dan tindak lanjut awal tercatat",
+    petunjuk: ["Buka kecamatan Sungai Pua di antrean", "Klik Diterima lalu catat tindak lanjut awal"],
   },
   {
     id: "step-4-pemda-tugas",
@@ -61,7 +64,8 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
       "Setelah tindak lanjut awal dicatat, BPBD membuat tugas lapangan untuk relawan wilayah kerja. Sebelum tersimpan, KOMPAK mengecek koordinat titik tugas terhadap zona larangan KRB MAGMA agar relawan tidak dikirim ke zona merah.",
     highlight: "Titik di dalam radius larangan PVMBG otomatis diblokir; titik aman KRB I langsung aktif di Kanban.",
     actionLabel: "Buat Tugas Sungai Pua & Tugaskan Relawan",
-    actionDoneLabel: "Tugas aman KRB I dibuat untuk Rizky Pratama",
+    actionDoneLabel: "Tugas di zona aman dibuat untuk Rizky Pratama",
+    petunjuk: ["Buat tugas lapangan di Sungai Pua", "Titik tugas dicek otomatis terhadap zona larangan"],
   },
   {
     id: "step-5-pemda-wa",
@@ -76,7 +80,8 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
       "Pemda dapat langsung menyusun pesan WhatsApp resmi untuk relawan terpilih. Isi pesan sudah memuat teks rekomendasi resmi PVMBG dan tautan pelaporan, serta disaring agar bebas dari usulan non-resmi.",
     highlight: "Pesan WA terverifikasi bebas halusinasi — hanya mengutip rekomendasi resmi PVMBG + tautan tugas.",
     actionLabel: "Buka Pratinjau Pesan WhatsApp",
-    actionDoneLabel: "Pratinjau pesan WhatsApp resmi tampil",
+    actionDoneLabel: "Pesan WhatsApp resmi siap, tidak terkirim sungguhan",
+    petunjuk: ["Pilih relawan yang ditugaskan", "Klik Kirim WA untuk melihat pesannya"],
   },
   {
     id: "step-6-relawan-aksi",
@@ -91,7 +96,8 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
       "Sekarang kita masuk sebagai Relawan Rizky Pratama di Agam. Tugas yang baru dibuat BPBD langsung muncul di daftar Tugas Saya lengkap dengan kotak larangan zona KRB. Mari terima dan mulai pelaksanaan tugas!",
     highlight: "Relawan selalu melihat batas radius larangan & teks resmi PVMBG tepat di kartu tugasnya.",
     actionLabel: "Terima & Mulai Tugas Lapangan",
-    actionDoneLabel: "Status tugas relawan menjadi Berjalan",
+    actionDoneLabel: "Tugas Rizky Pratama kini Berjalan",
+    petunjuk: ["Tugas dari BPBD Agam sudah masuk", "Klik Terima lalu Mulai"],
   },
   {
     id: "step-7-relawan-lapor",
@@ -101,12 +107,13 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
     demoUserId: "usr-relawan-agam",
     actorLabel: "Relawan: Rizky Pratama (Agam)",
     route: "/relawan",
-    targetSelector: '[data-tour="relawan-lapor-tab"]',
+    targetSelector: '[data-tour="relawan-lapor-btn"]',
     narration:
       "Di lokasi, relawan menemukan hujan abu tipis dan warga membutuhkan tambahan masker. Mari kirim Laporan Kondisi Lapangan dengan urgensi Mendesak agar segera diperiksa oleh ESDM dan Pemda.",
     highlight: "Satu laporan lapangan dipisahkan ke dua jalur pemeriksaan: Teknis (ESDM) & Kebutuhan (Pemda).",
     actionLabel: "Kirim Laporan Kondisi Sungai Pua",
-    actionDoneLabel: "Laporan lapangan terkirim ke antrean verifikasi",
+    actionDoneLabel: "Laporan terkirim dan menunggu diperiksa ESDM dan Pemda",
+    petunjuk: ["Hujan abu tipis, warga butuh masker", "Klik Lapor kondisi dengan urgensi tinggi"],
   },
   {
     id: "step-8-esdm-verifikasi",
@@ -116,12 +123,13 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
     demoUserId: "usr-esdm-pvmbg",
     actorLabel: "ESDM (PVMBG / Pos PGA)",
     route: "/dasbor?tab=verifikasi",
-    targetSelector: '[data-tour="dasbor-tab-verifikasi"]',
+    targetSelector: '[data-tour="dasbor-laporan-grid"]',
     narration:
       "Kembali ke ESDM di Dasbor Verifikasi! Laporan Rizky Pratama dari Sungai Pua langsung masuk di antrean teratas. Mari setujui verifikasi teknisnya agar muncul sebagai lencana V (terverifikasi) di peta operasional.",
     highlight: "Laporan terverifikasi teknis otomatis menyalakan indikator V di peta untuk semua pengambil keputusan.",
     actionLabel: "Setujui Verifikasi Teknis ESDM",
-    actionDoneLabel: "Laporan Sungai Pua berstatus Terverifikasi",
+    actionDoneLabel: "Laporan Sungai Pua terverifikasi, lencana V menyala di peta",
+    petunjuk: ["Laporan Sungai Pua ada di urutan teratas", "Klik Terverifikasi setelah dicocokkan dengan VAR"],
   },
   {
     id: "step-9-esdm-dasbor",
@@ -137,7 +145,8 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
     highlight:
       "Seluruh angka progres di sini ikut mencerminkan konfirmasi penerimaan & tindak lanjut Sungai Pua dari cache simulasi.",
     actionLabel: "Tampilkan Ringkasan Progres Wilayah",
-    actionDoneLabel: "Ringkasan metrik waktu respons wilayah diperbarui",
+    actionDoneLabel: "Progres Sungai Pua ikut terhitung di dasbor",
+    petunjuk: ["Buka tab Progres Wilayah", "Lihat daerah yang cepat dan yang terlambat"],
   },
   {
     id: "step-10-admin-audit",
@@ -152,7 +161,8 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
       "Terakhir, sebagai Admin Sistem, seluruh rangkaian aksi dari ESDM → Pemda → Relawan → Verifikasi tercatat kronologis di Jejak Audit paling atas (berlabel simulasi cache). Saat Anda keluar, cache dibersihkan dan database asli tetap 100% utuh!",
     highlight: "Selesai! Semua 4 peran & seluruh alur end-to-end sudah berjalan penuh tanpa menyentuh database asli.",
     actionLabel: "Segarkan Jejak Audit Simulasi",
-    actionDoneLabel: "Seluruh jejak simulasi terlihat di tabel audit",
+    actionDoneLabel: "Seluruh aksi demo terlihat di jejak audit",
+    petunjuk: ["Semua aksi demo tercatat di sini", "Database asli tidak berubah"],
   },
 ];
 

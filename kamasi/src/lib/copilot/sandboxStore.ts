@@ -197,9 +197,10 @@ export function createEmptySandboxState(origin: SandboxOriginSession): SandboxSt
   return {
     active: true,
     stepIndex: 0,
-    autoPlay: false,
+    autoPlay: true,
     minimized: false,
     completedStepIds: [],
+    adegan: { jenis: "interlude", bab: 0, fase: 0 },
     origin,
     currentActor: {
       id: "usr-esdm-pvmbg",

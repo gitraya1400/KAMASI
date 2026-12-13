@@ -18,7 +18,8 @@ import {
 } from "@/lib/copilot/sandboxStore";
 import { installSandboxFetch, uninstallSandboxFetch } from "@/lib/copilot/sandboxFetch";
 import { COPILOT_TOUR_STEPS, ROLE_ACTOR_META } from "@/lib/copilot/tourSteps";
-import type { CopilotTourStep, SandboxState } from "@/lib/copilot/types";
+import { BAB_DEMO, adeganUntukLangkah, durasiAdegan } from "@/lib/copilot/interlude";
+import type { CopilotAdegan, CopilotTourStep, SandboxState } from "@/lib/copilot/types";
 
 interface CopilotContextValue {
   active: boolean;
@@ -28,19 +29,21 @@ interface CopilotContextValue {
   totalSteps: number;
   currentStep: CopilotTourStep;
   completedStepIds: string[];
+  /** false = auto-demo sedang dijeda */
   autoPlay: boolean;
-  autoCountdownSec: number | null;
-  minimized: boolean;
+  adegan: CopilotAdegan;
+  /** Kunci unik adegan saat ini (untuk memulai ulang animasi) */
+  adeganKey: string;
+  /** Lama adegan sebelum lanjut sendiri (ms); null = menunggu pengguna */
+  durasiMs: number | null;
   auditCount: number;
   statusMessage: string | null;
-  startTour: (options?: { autoPlay?: boolean }) => Promise<void>;
+  /** Auto-demo selalu berjalan otomatis; tidak ada mode panduan manual */
+  startTour: () => Promise<void>;
   stopTour: () => Promise<void>;
-  goToStep: (index: number) => Promise<void>;
-  nextStep: () => Promise<void>;
-  prevStep: () => Promise<void>;
-  runCurrentStepAction: () => Promise<void>;
+  /** Lompat ke adegan berikutnya sekarang (tombol panah/Lanjut) */
+  lanjutkan: () => Promise<void>;
   toggleAutoPlay: () => void;
-  setMinimized: (v: boolean) => void;
 }
 
 const CopilotContext = createContext<CopilotContextValue | null>(null);
@@ -63,12 +66,12 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [autoCountdownSec, setAutoCountdownSec] = useState<number | null>(null);
 
   const userRef = useRef(user);
   const pathnameRef = useRef(pathname);
   const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stepTransitionLockRef = useRef(false);
+  const busyRef = useRef(false);
+  const actionBusyRef = useRef(false);
 
   useEffect(() => {
     userRef.current = user;
@@ -112,21 +115,31 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
     [refreshAuth]
   );
 
+  const setBusyFlag = useCallback((v: boolean) => {
+    busyRef.current = v;
+    setBusy(v);
+  }, []);
+
+  const setActionBusyFlag = useCallback((v: boolean) => {
+    actionBusyRef.current = v;
+    setActionBusy(v);
+  }, []);
+
   const navigateToStep = useCallback(
-    async (index: number) => {
+    async (index: number, adegan: CopilotAdegan) => {
       const clamped = Math.max(0, Math.min(COPILOT_TOUR_STEPS.length - 1, index));
       const step = COPILOT_TOUR_STEPS[clamped];
       if (!step) return;
 
-      stepTransitionLockRef.current = true;
-      setBusy(true);
+      setBusyFlag(true);
       setStatusMessage(null);
       try {
         // Tutup modal/drawer dari langkah sebelumnya agar layar bersih
         dispatchCopilotUiEvent({ type: "peta:close-drawers" });
         dispatchCopilotUiEvent({ type: "penugasan:close-modals" });
 
-        mutateSandboxState((cur) => ({ ...cur, stepIndex: clamped }));
+        // Adegan diganti lebih dulu agar lapisan interlude langsung menutup layar selama halaman berganti
+        mutateSandboxState((cur) => ({ ...cur, stepIndex: clamped, adegan }));
         await switchDemoAccount(step.demoUserId);
 
         const targetUrl = step.route;
@@ -135,6 +148,12 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
 
         if (currentFull !== targetUrl) {
           router.push(targetUrl);
+          // Tunggu sampai halaman tujuan benar-benar terbuka agar adegan tidak berjalan di atas halaman lama
+          const targetPath = targetUrl.split("?")[0];
+          const mulai = Date.now();
+          while (window.location.pathname !== targetPath && Date.now() - mulai < 12000) {
+            await waitMs(120);
+          }
           await waitMs(450);
         }
 
@@ -164,30 +183,26 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
           dispatchCopilotUiEvent({ type: "admin:refresh" });
         }
       } finally {
-        setBusy(false);
-        stepTransitionLockRef.current = false;
+        setBusyFlag(false);
       }
     },
-    [router, switchDemoAccount]
+    [router, setBusyFlag, switchDemoAccount]
   );
 
-  const startTour = useCallback(
-    async (options?: { autoPlay?: boolean }) => {
-      if (busy) return;
-      const originPath =
-        typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : pathnameRef.current || "/masuk";
-      const initial = createEmptySandboxState({
-        userId: userRef.current?.id ?? null,
-        role: userRef.current?.role ?? null,
-        path: originPath,
-      });
-      initial.autoPlay = Boolean(options?.autoPlay);
-      writeSandboxState(initial);
-      installSandboxFetch();
-      await navigateToStep(0);
-    },
-    [busy, navigateToStep]
-  );
+  const startTour = useCallback(async () => {
+    if (busyRef.current) return;
+    const originPath =
+      typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : pathnameRef.current || "/masuk";
+    const initial = createEmptySandboxState({
+      userId: userRef.current?.id ?? null,
+      role: userRef.current?.role ?? null,
+      path: originPath,
+    });
+    initial.autoPlay = true;
+    writeSandboxState(initial);
+    installSandboxFetch();
+    await navigateToStep(0, adeganUntukLangkah(0));
+  }, [navigateToStep]);
 
   const stopTour = useCallback(async () => {
     if (autoTimerRef.current) {
@@ -197,7 +212,7 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
     const cur = readSandboxState();
     const origin = cur?.origin ?? { userId: null, role: null, path: "/masuk" };
 
-    setBusy(true);
+    setBusyFlag(true);
     try {
       dispatchCopilotUiEvent({ type: "peta:close-drawers" });
       dispatchCopilotUiEvent({ type: "penugasan:close-modals" });
@@ -225,10 +240,10 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
       }
       router.refresh();
     } finally {
-      setBusy(false);
+      setBusyFlag(false);
       setStatusMessage(null);
     }
-  }, [refreshAuth, router]);
+  }, [refreshAuth, router, setBusyFlag]);
 
   const markStepDone = useCallback((stepId: string, msg: string) => {
     mutateSandboxState((cur) => ({
@@ -300,11 +315,11 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
 
   const runCurrentStepAction = useCallback(async () => {
     const cur = readSandboxState();
-    if (!cur || actionBusy || busy) return;
+    if (!cur || actionBusyRef.current || busyRef.current) return;
     const step = COPILOT_TOUR_STEPS[cur.stepIndex];
     if (!step) return;
 
-    setActionBusy(true);
+    setActionBusyFlag(true);
     try {
       switch (step.id) {
         case "step-1-esdm-alert": {
@@ -440,91 +455,83 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } finally {
-      setActionBusy(false);
+      setActionBusyFlag(false);
     }
-  }, [actionBusy, busy, ensureLaporanSubmitted, ensureMarapiSimulated, ensureTugasCreated, markStepDone]);
+  }, [ensureLaporanSubmitted, ensureMarapiSimulated, ensureTugasCreated, markStepDone, setActionBusyFlag]);
 
-  const goToStep = useCallback(
-    async (index: number) => {
-      if (busy) return;
-      await navigateToStep(index);
-    },
-    [busy, navigateToStep]
-  );
-
-  const nextStep = useCallback(async () => {
+  /** Maju satu adegan: fase interlude berikutnya, jalankan aksi langkah, pindah langkah, atau penutup */
+  const lanjutkan = useCallback(async () => {
     const cur = readSandboxState();
-    if (!cur || busy) return;
-    if (cur.stepIndex < COPILOT_TOUR_STEPS.length - 1) {
-      await navigateToStep(cur.stepIndex + 1);
-    }
-  }, [busy, navigateToStep]);
+    if (!cur || busyRef.current || actionBusyRef.current) return;
+    const adegan: CopilotAdegan = cur.adegan ?? { jenis: "langkah" };
 
-  const prevStep = useCallback(async () => {
-    const cur = readSandboxState();
-    if (!cur || busy) return;
-    if (cur.stepIndex > 0) {
-      await navigateToStep(cur.stepIndex - 1);
+    if (adegan.jenis === "penutup") return;
+
+    if (adegan.jenis === "interlude") {
+      const bab = BAB_DEMO[adegan.bab];
+      const berikut: CopilotAdegan =
+        bab && adegan.fase + 1 < bab.fase.length
+          ? { jenis: "interlude", bab: adegan.bab, fase: adegan.fase + 1 }
+          : { jenis: "langkah" };
+      mutateSandboxState((s) => ({ ...s, adegan: berikut }));
+      return;
     }
-  }, [busy, navigateToStep]);
+
+    const step = COPILOT_TOUR_STEPS[cur.stepIndex];
+    if (!step) return;
+    if (!cur.completedStepIds.includes(step.id)) {
+      await runCurrentStepAction();
+      return;
+    }
+    if (cur.stepIndex >= COPILOT_TOUR_STEPS.length - 1) {
+      dispatchCopilotUiEvent({ type: "peta:close-drawers" });
+      dispatchCopilotUiEvent({ type: "penugasan:close-modals" });
+      mutateSandboxState((s) => ({ ...s, adegan: { jenis: "penutup" } }));
+      return;
+    }
+    const next = cur.stepIndex + 1;
+    await navigateToStep(next, adeganUntukLangkah(next));
+  }, [navigateToStep, runCurrentStepAction]);
 
   const toggleAutoPlay = useCallback(() => {
     mutateSandboxState((cur) => ({ ...cur, autoPlay: !cur.autoPlay }));
   }, []);
 
-  const setMinimized = useCallback((v: boolean) => {
-    mutateSandboxState((cur) => ({ ...cur, minimized: v }));
-  }, []);
-
-  // Mesin Auto-Demo dengan tempo nyaman: 4 detik untuk baca sebelum aksi, 10 detik untuk melihat hasil tiap langkah
   const active = Boolean(state?.active);
   const autoPlay = Boolean(state?.autoPlay);
   const stepIndex = state?.stepIndex ?? 0;
   const completedStepIds = useMemo(() => state?.completedStepIds ?? [], [state?.completedStepIds]);
   const currentStep = COPILOT_TOUR_STEPS[stepIndex] ?? COPILOT_TOUR_STEPS[0];
   const currentStepDone = completedStepIds.includes(currentStep.id);
+  const adegan = useMemo<CopilotAdegan>(() => state?.adegan ?? { jenis: "langkah" }, [state?.adegan]);
+  const adeganKey =
+    adegan.jenis === "interlude"
+      ? `i-${adegan.bab}-${adegan.fase}`
+      : adegan.jenis === "langkah"
+        ? `l-${stepIndex}-${currentStepDone ? "selesai" : "awal"}`
+        : "penutup";
+  const durasiMs = durasiAdegan(adegan, stepIndex, currentStepDone);
 
+  // Mesin auto-demo: tiap adegan berjalan selama durasinya lalu lanjut sendiri (berhenti saat dijeda)
   useEffect(() => {
     if (autoTimerRef.current) {
       clearTimeout(autoTimerRef.current);
       autoTimerRef.current = null;
     }
-    if (!active || !autoPlay || busy || actionBusy || stepTransitionLockRef.current) {
-      const clearT = setTimeout(() => setAutoCountdownSec(null), 0);
-      return () => clearTimeout(clearT);
-    }
+    if (!active || !autoPlay || busy || actionBusy || durasiMs === null) return;
 
-    const delayMs = !currentStepDone ? 4000 : stepIndex < COPILOT_TOUR_STEPS.length - 1 ? 10000 : 1800;
-    const targetTime = Date.now() + delayMs;
-    const initTick = setTimeout(() => setAutoCountdownSec(Math.ceil(delayMs / 1000)), 0);
-    const tick = setInterval(() => {
-      const rem = Math.max(0, Math.ceil((targetTime - Date.now()) / 1000));
-      setAutoCountdownSec(rem);
-    }, 500);
-
-    if (!currentStepDone) {
-      autoTimerRef.current = setTimeout(() => {
-        void runCurrentStepAction();
-      }, delayMs);
-    } else if (stepIndex < COPILOT_TOUR_STEPS.length - 1) {
-      autoTimerRef.current = setTimeout(() => {
-        void nextStep();
-      }, delayMs);
-    } else {
-      autoTimerRef.current = setTimeout(() => {
-        mutateSandboxState((cur) => ({ ...cur, autoPlay: false }));
-      }, delayMs);
-    }
+    autoTimerRef.current = setTimeout(() => {
+      autoTimerRef.current = null;
+      void lanjutkan();
+    }, durasiMs);
 
     return () => {
-      clearTimeout(initTick);
-      clearInterval(tick);
       if (autoTimerRef.current) {
         clearTimeout(autoTimerRef.current);
         autoTimerRef.current = null;
       }
     };
-  }, [active, autoPlay, busy, actionBusy, currentStepDone, stepIndex, runCurrentStepAction, nextStep]);
+  }, [active, autoPlay, busy, actionBusy, adeganKey, durasiMs, lanjutkan]);
 
   const value = useMemo<CopilotContextValue>(
     () => ({
@@ -536,18 +543,15 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
       currentStep,
       completedStepIds,
       autoPlay,
-      autoCountdownSec,
-      minimized: Boolean(state?.minimized),
+      adegan,
+      adeganKey,
+      durasiMs,
       auditCount: state?.auditRows.length ?? 0,
       statusMessage,
       startTour,
       stopTour,
-      goToStep,
-      nextStep,
-      prevStep,
-      runCurrentStepAction,
+      lanjutkan,
       toggleAutoPlay,
-      setMinimized,
     }),
     [
       active,
@@ -557,18 +561,15 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
       currentStep,
       completedStepIds,
       autoPlay,
-      autoCountdownSec,
-      state?.minimized,
+      adegan,
+      adeganKey,
+      durasiMs,
       state?.auditRows.length,
       statusMessage,
       startTour,
       stopTour,
-      goToStep,
-      nextStep,
-      prevStep,
-      runCurrentStepAction,
+      lanjutkan,
       toggleAutoPlay,
-      setMinimized,
     ]
   );
 

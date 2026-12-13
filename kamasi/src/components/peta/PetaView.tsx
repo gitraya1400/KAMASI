@@ -413,7 +413,7 @@ export default function PetaView({
       className={
         mapFullscreen
           ? "fixed inset-0 z-[50] h-screen w-screen overflow-hidden bg-[#EAF1F7]"
-          : `${copilot.active ? "h-[calc(100vh-92px)]" : "h-[calc(100vh-58px)]"} relative min-h-[560px] w-full overflow-hidden bg-[#EAF1F7]`
+          : `${copilot.active ? "h-[calc(100vh-102px)]" : "h-[calc(100vh-58px)]"} relative min-h-[560px] w-full overflow-hidden bg-[#EAF1F7]`
       }
     >
       {/* 1. Peta Full-Bleed Memenuhi Seluruh Layar */}

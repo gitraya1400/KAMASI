@@ -160,6 +160,7 @@ export default function QueueList({
 
             <button
               type="button"
+              data-tour={idx === 0 ? "peta-antrean-pertama" : undefined}
               onClick={() => onSelect(it.key)}
               className={`group flex w-full flex-col gap-2 rounded-xl border px-3.5 py-2.5 text-left transition ${
                 selected

@@ -333,7 +333,70 @@ body {
   animation: siaga-volc-smoke-rise 1.15s ease-out 0.45s infinite;
 }
 
+/* Auto-demo Co-Pilot: interlude, sorotan, petunjuk */
+@keyframes copilot-muncul {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes copilot-pudar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes copilot-isi {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes copilot-denyut {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 166, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(37, 99, 166, 0);
+  }
+}
+
+.copilot-muncul {
+  animation: copilot-muncul 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.copilot-pudar {
+  animation: copilot-pudar 0.35s ease-out both;
+}
+
+.copilot-isi {
+  transform-origin: left center;
+  animation-name: copilot-isi;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+.copilot-denyut {
+  animation: copilot-denyut 1.4s ease-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .copilot-muncul,
+  .copilot-pudar,
+  .copilot-denyut {
+    animation: none;
+  }
   .siaga-pulse,
   .siaga-volc-ring-waspada,
   .siaga-volc-ring-siaga,

@@ -14,7 +14,6 @@ import {
   Mail,
   MapPin,
   Play,
-  Sparkles,
 } from "lucide-react";
 import { useOpsAuth, type OpsRole, type OpsUser } from "@/components/auth/AuthContext";
 import { useCopilot } from "@/components/copilot/CopilotContext";
@@ -544,33 +543,21 @@ export default function LoginPanel({
                       <span className="text-[11px] font-bold tracking-wide text-[#17365D] uppercase">
                         Tur Simulasi Co-Pilot
                       </span>
-                      <span className="bg-[#EAF3FA] px-1.5 py-0.5 text-[9.5px] font-bold text-[#2563A6]">
-                        0 ubah DB
-                      </span>
                     </div>
                     <p className="mt-0.5 text-[11px] leading-snug text-[#64748B]">
-                      Maskot memandu penuh alur ESDM → Pemda → Relawan → Admin hanya di cache layar.
+                      Maskot memainkan alur ESDM, Pemda, Relawan, dan Admin secara otomatis
                     </p>
                   </div>
                 </div>
-                <div className="mt-2.5 flex flex-wrap gap-2">
+                <div className="mt-2.5">
                   <button
                     type="button"
                     disabled={busyId !== null || copilot.busy}
-                    onClick={() => void copilot.startTour({ autoPlay: false })}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 bg-[#17365D] px-3 py-2 text-[11.5px] font-bold text-white transition hover:bg-[#1E4575] disabled:opacity-60"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Mulai Panduan</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId !== null || copilot.busy}
-                    onClick={() => void copilot.startTour({ autoPlay: true })}
-                    className="inline-flex items-center justify-center gap-1.5 border border-[#D45D18] bg-white px-3 py-2 text-[11.5px] font-bold text-[#B84E12] transition hover:bg-[#FFF7ED] disabled:opacity-60"
+                    onClick={() => void copilot.startTour()}
+                    className="inline-flex w-full items-center justify-center gap-1.5 bg-[#17365D] px-3 py-2 text-[11.5px] font-bold text-white transition hover:bg-[#1E4575] disabled:opacity-60"
                   >
                     <Play className="h-3.5 w-3.5" />
-                    <span>Auto-Demo</span>
+                    <span>Mulai Auto-Demo</span>
                   </button>
                 </div>
               </div>
