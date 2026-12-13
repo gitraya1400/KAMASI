@@ -896,7 +896,7 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
       sourceId: sumbarGm?.id || "SIM-GM-PADANG",
       hazard: "GROUNDMOVE",
       volcano: null,
-      title: sumbarGm ? `Gerakan tanah — ${sumbarGm.judul}` : "Gerakan tanah — Koto Tangah",
+      title: sumbarGm ? `Gerakan tanah - ${sumbarGm.judul}` : "Gerakan tanah - Koto Tangah",
       status: "Rekomendasi teknis gerakan tanah",
       level: null,
       text:

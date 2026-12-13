@@ -322,7 +322,7 @@ export function buildSimulatedVolcanoEvent(volcanoCode: string, statusLevel: num
   const nowIso = new Date().toISOString();
   const t0Iso = new Date(Date.now() - 18 * 60_000).toISOString();
   const lembarId = code === "MAR" ? COPILOT_SIM_LEMBAR_ID : `lmb-copilot-${code.toLowerCase()}-${Date.now().toString(36)}`;
-  const title = `[SIMULASI] G. ${preset.name} — Kenaikan Aktivitas Level ${level === 4 ? "IV (Awas)" : level === 3 ? "III (Siaga)" : "II (Waspada)"}`;
+  const title = `[SIMULASI] G. ${preset.name} - Kenaikan Aktivitas Level ${level === 4 ? "IV (Awas)" : level === 3 ? "III (Siaga)" : "II (Waspada)"}`;
   const tauMenit = level >= 4 ? 30 : level === 3 ? 45 : 90;
 
   const areasMap = new Map<string, { kab_code: string; kab_name: string; kec_codes: string[] }>();
@@ -439,7 +439,7 @@ export function buildSimulatedVolcanoEvent(volcanoCode: string, statusLevel: num
         type: "VAR",
         number: preset.officialNumber,
         url: "https://magma.esdm.go.id/v1/gunung-api/laporan",
-        name: "MAGMA Indonesia — PVMBG (Simulasi Co-Pilot)",
+        name: "MAGMA Indonesia - PVMBG (Simulasi Co-Pilot)",
       },
       officialText: preset.officialText,
       radiusKm: preset.radiusKm,

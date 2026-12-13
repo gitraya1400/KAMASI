@@ -416,7 +416,7 @@ export default function LembarDrawer({
           ) : (
             <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2 text-xs text-[#475569]">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563A6]" />
-              <span>Mode pemantauan ESDM — konfirmasi penerimaan hingga penanganan selesai dilakukan oleh Pemda wilayah terkait.</span>
+              <span>Mode pemantauan ESDM - konfirmasi penerimaan hingga penanganan selesai dilakukan oleh Pemda wilayah terkait.</span>
             </div>
           )}
         </section>

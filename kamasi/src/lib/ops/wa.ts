@@ -32,8 +32,8 @@ function fmtWib(iso: string): string {
 
 export function buildWaMessage(i: WaInput): string {
   const lines: string[] = [];
-  if (i.isSimulation) lines.push("[SIMULASI — latihan, bukan kejadian nyata]", "");
-  lines.push(`*PENUGASAN RELAWAN — ${i.pemda}*`, `Untuk: ${i.relawan}`, "");
+  if (i.isSimulation) lines.push("[SIMULASI - latihan, bukan kejadian nyata]", "");
+  lines.push(`*PENUGASAN RELAWAN - ${i.pemda}*`, `Untuk: ${i.relawan}`, "");
 
   lines.push(`*Tugas:* ${i.tugas.judul}`, i.tugas.deskripsi);
   const lokasi = [i.tugas.kecName, titleCase(i.tugas.kabName)].filter(Boolean).join(", ");

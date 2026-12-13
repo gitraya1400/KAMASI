@@ -70,7 +70,7 @@ function buildOfficialSandboxWaMessage(args: {
     `Yth. *${args.relawanName}*,`,
     `BPBD Kabupaten Agam menugaskan Anda pada kegiatan:`,
     `*${args.tugasJudul}*`,
-    `Lokasi: ${args.kecName}, ${args.kabName} (Zona KRB I — Aman)`,
+    `Lokasi: ${args.kecName}, ${args.kabName} (Zona KRB I - Aman)`,
     `Tugas: ${args.tugasDeskripsi}`,
     ``,
     `*Rekomendasi Resmi PVMBG (G. Marapi, Status Siaga):*`,
@@ -247,7 +247,7 @@ async function handleSandboxMutation(url: URL, method: string, init?: RequestIni
 
     const newTugas: TugasView = {
       id,
-      judul: String(body.judul || "Pemasangan Papan Imbauan & Distribusi Masker — Sungai Pua"),
+      judul: String(body.judul || "Pemasangan Papan Imbauan & Distribusi Masker - Sungai Pua"),
       kategori: String(body.kategori || "Penyampaian informasi ke warga"),
       deskripsi: String(
         body.deskripsi ||
@@ -430,7 +430,7 @@ async function handleSandboxMutation(url: URL, method: string, init?: RequestIni
     return jsonRes({ ok: true, sandbox: true });
   }
 
-  // 8. Kirim laporan kondisi lapangan dari Relawan (/api/laporan — FormData atau JSON)
+  // 8. Kirim laporan kondisi lapangan dari Relawan (/api/laporan - FormData atau JSON)
   if (path === "/api/laporan" && method === "POST") {
     let summary = "Hujan abu tipis terpantau di jalur utama Sungai Pua; warga sekitar pasar membutuhkan tambahan masker dan papan info resmi PVMBG.";
     let needs: string[] = ["Masker", "Info ke warga", "Teks rekomendasi resmi"];
@@ -482,7 +482,7 @@ async function handleSandboxMutation(url: URL, method: string, init?: RequestIni
       reporterId: "usr-relawan-agam",
       reporterName: "Rizky Pratama",
       lembarId: COPILOT_SIM_LEMBAR_ID,
-      lembarTitle: "[SIMULASI] G. Marapi — Kenaikan Aktivitas Level III (Siaga)",
+      lembarTitle: "[SIMULASI] G. Marapi - Kenaikan Aktivitas Level III (Siaga)",
       kabCode: kecCode.slice(0, 4) || "1307",
       kabName: "KABUPATEN AGAM",
       kecCode,
@@ -583,7 +583,7 @@ export function installSandboxFetch(): void {
       return baseFetch(input, { ...init, headers });
     }
 
-    // 2. Semua mutasi (POST/PATCH/PUT/DELETE) dicegat di browser — TIDAK PERNAH menyentuh database
+    // 2. Semua mutasi (POST/PATCH/PUT/DELETE) dicegat di browser - TIDAK PERNAH menyentuh database
     if (method !== "GET" && method !== "HEAD") {
       return handleSandboxMutation(url, method, init);
     }
@@ -605,7 +605,7 @@ export function installSandboxFetch(): void {
       return baseFetch(input, init);
     }
 
-    // 4. GET /api/lembar/[id] — langsung sajikan bila lembar berasal dari simulasi cache
+    // 4. GET /api/lembar/[id] - langsung sajikan bila lembar berasal dari simulasi cache
     const lembarMatch = path.match(/^\/api\/lembar\/([^/]+)$/);
     if (lembarMatch) {
       const lembarId = decodeURIComponent(lembarMatch[1]);

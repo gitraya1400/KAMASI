@@ -282,10 +282,10 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
           kecName: "Sungai Pua",
           lat: -0.352,
           lon: 100.415,
-          judul: "Pemasangan Papan Imbauan & Distribusi Masker — Sungai Pua",
+          judul: "Pemasangan Papan Imbauan & Distribusi Masker - Sungai Pua",
           kategori: "Penyampaian informasi ke warga",
           deskripsi:
-            "Memasang ringkasan rekomendasi resmi PVMBG di posko nagari Sungai Pua (KRB I — di luar radius 4,5 km) dan menyiapkan distribusi masker warga.",
+            "Memasang ringkasan rekomendasi resmi PVMBG di posko nagari Sungai Pua (KRB I - di luar radius 4,5 km) dan menyiapkan distribusi masker warga.",
           kebutuhan: 3,
           autoAssignRelawan: true,
         }),
@@ -326,7 +326,7 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
           await ensureMarapiSimulated();
           dispatchCopilotUiEvent({ type: "peta:set-tab", tab: "antrean" });
           dispatchCopilotUiEvent({ type: "peta:refresh" });
-          markStepDone(step.id, "Simulasi G. Marapi (Level III Siaga) aktif di cache — 3 kecamatan masuk antrean!");
+          markStepDone(step.id, "Simulasi G. Marapi (Level III Siaga) aktif di cache - 3 kecamatan masuk antrean!");
           break;
         }
 
@@ -433,7 +433,7 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
           });
           dispatchCopilotUiEvent({ type: "dasbor:set-tab", tab: "verifikasi" });
           dispatchCopilotUiEvent({ type: "dasbor:refresh" });
-          markStepDone(step.id, "ESDM menyetujui verifikasi teknis — indikator V aktif untuk Sungai Pua!");
+          markStepDone(step.id, "ESDM menyetujui verifikasi teknis - indikator V aktif untuk Sungai Pua!");
           break;
         }
 
@@ -450,7 +450,7 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
 
         case "step-10-admin-audit": {
           dispatchCopilotUiEvent({ type: "admin:refresh" });
-          markStepDone(step.id, "Seluruh alur 4 peran tampil lengkap di Jejak Audit cache — database asli 100% bersih!");
+          markStepDone(step.id, "Seluruh alur 4 peran tampil lengkap di Jejak Audit cache - database asli 100% bersih!");
           break;
         }
       }

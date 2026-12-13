@@ -5,7 +5,7 @@ import { exactPermutationPValue, kendallTauB } from "@/lib/siagaops/stats";
 import { haversineKm } from "@/lib/security";
 
 /**
- * M1 — uji mundur prioritas (guide 9) pada Gempa Flores 15 Agustus 2026.
+ * M1 - uji mundur prioritas (guide 9) pada Gempa Flores 15 Agustus 2026.
  * Kebenaran dasar: jumlah rumah rusak per kabupaten (BNPB, data sementara).
  * Skor dihitung hanya dari data sebelum kejadian (penduduk) + peta guncangan kejadian itu
  * (pengganti zona KRB untuk gempa), lalu urutannya dibandingkan dengan pembanding sederhana.

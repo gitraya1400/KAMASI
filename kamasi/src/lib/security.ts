@@ -9,7 +9,7 @@ const HTML_ENTITIES: Record<string, string> = {
   "&quot;": '"',
   "&#39;": "'",
   "&ndash;": "–",
-  "&mdash;": "—",
+  "&mdash;": "-",
   "&deg;": "°",
   "&emsp;": " ",
   "&ensp;": " ",

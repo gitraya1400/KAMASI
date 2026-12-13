@@ -274,7 +274,7 @@ export function DataTable<T extends { id: Id }>({
   const renderCell = (row: T, col: DataTableColumn<T>): ReactNode => {
     if (col.cell) return col.cell(row);
     const v = read(row, col);
-    return v == null ? <span className="text-[#94A3B8]">—</span> : String(v instanceof Date ? v.toLocaleDateString("id-ID") : v);
+    return v == null ? <span className="text-[#94A3B8]">-</span> : String(v instanceof Date ? v.toLocaleDateString("id-ID") : v);
   };
 
   const header = cards ? (

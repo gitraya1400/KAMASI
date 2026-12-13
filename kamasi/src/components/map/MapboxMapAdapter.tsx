@@ -168,7 +168,7 @@ export default function MapboxMapAdapter({
         const statusName = statusTextFromLevel(v.statusLevel);
         const el = buildVolcanoMarkerEl(statusName, {
           interactive: true,
-          title: `G. ${v.name} — ${statusName}`,
+          title: `G. ${v.name} - ${statusName}`,
         });
 
         const rek = v.rekomendasi

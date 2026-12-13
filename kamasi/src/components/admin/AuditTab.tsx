@@ -67,14 +67,14 @@ function JsonBox({ title, v, tone }: { title: string; v: unknown; tone: string }
         {title}
       </div>
       <pre className="max-h-64 overflow-auto rounded-lg border border-[#E2E8F0] bg-white p-2.5 text-[13px] leading-snug text-[#334155]">
-        {v === null || v === undefined ? "—" : JSON.stringify(v, null, 2)}
+        {v === null || v === undefined ? "-" : JSON.stringify(v, null, 2)}
       </pre>
     </div>
   );
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const tampil = (v: unknown) => (v === null || v === undefined ? "—" : typeof v === "string" ? v : JSON.stringify(v));
+const tampil = (v: unknown) => (v === null || v === undefined ? "-" : typeof v === "string" ? v : JSON.stringify(v));
 
 /** Bila sebelum & sesudah sama-sama objek: tampilkan hanya isian yang berubah (lama → baru). */
 function Rincian({ before, after }: { before: unknown; after: unknown }) {

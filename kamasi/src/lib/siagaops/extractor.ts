@@ -6,13 +6,13 @@ import type { StatusName } from "@/lib/siagaops/status";
  * Memecah teks resmi PVMBG (A, apa adanya) menjadi daftar periksa usulan tim (B).
  *
  * Lima aturan B dijaga dengan cara berikut:
- * 1. Pemicu eksplisit — butir hanya muncul bila klausa A memuat kata pemicunya; isi butir
+ * 1. Pemicu eksplisit - butir hanya muncul bila klausa A memuat kata pemicunya; isi butir
  *    hanya mengutip istilah yang ada di A (atau di matriks tingkat × KRB untuk tingkatnya).
- * 2. Tanpa angka baru — radius dikutip persis seperti tertulis di A ("radius 1.5 km").
- * 3. Tanpa kewajiban baru — setiap butir diawali kata kerja daftar periksa (Periksa, Pastikan,
+ * 2. Tanpa angka baru - radius dikutip persis seperti tertulis di A ("radius 1.5 km").
+ * 3. Tanpa kewajiban baru - setiap butir diawali kata kerja daftar periksa (Periksa, Pastikan,
  *    Teruskan, Catat, Lakukan konfirmasi); perintah mengungsi hanya bila A/matriks menyebutnya.
- * 4. Hanya di kartu — label tetap "Usulan tim, bukan rekomendasi PVMBG"; pesan WA menolak B.
- * 5. Kartu lima unsur — dicek di lib/eval/aturanB.ts.
+ * 4. Hanya di kartu - label tetap "Usulan tim, bukan rekomendasi PVMBG"; pesan WA menolak B.
+ * 5. Kartu lima unsur - dicek di lib/eval/aturanB.ts.
  * Pemeriksaan otomatisnya ada di src/lib/eval/aturanB.ts.
  */
 
@@ -171,7 +171,7 @@ export function matrixRowText(statusLevel: number | null | undefined): string | 
   const name = typeof statusLevel === "number" ? STATUS_BY_LEVEL[statusLevel] : undefined;
   if (!name) return null;
   const row = TINGKAT_KRB_MATRIX[name];
-  return `${name}: KRB I — ${row["KRB I"]}; KRB II — ${row["KRB II"]}; KRB III — ${row["KRB III"]} (${MATRIX_SOURCE})`;
+  return `${name}: KRB I - ${row["KRB I"]}; KRB II - ${row["KRB II"]}; KRB III - ${row["KRB III"]} (${MATRIX_SOURCE})`;
 }
 
 const PEMICU = {
@@ -229,7 +229,7 @@ export function extractRecommendationActions(
       radiusKm: null,
       mentionedKrbZones: [],
       actions: [],
-      notice: "Belum ada rekomendasi resmi — tanpa dasar resmi, sistem tidak membentuk usulan tindakan.",
+      notice: "Belum ada rekomendasi resmi - tanpa dasar resmi, sistem tidak membentuk usulan tindakan.",
     };
   }
 
@@ -239,7 +239,7 @@ export function extractRecommendationActions(
   const firstMatch = (re: RegExp) => clauses.find((c) => re.test(c));
   const actions: ExtractedActionItem[] = [];
 
-  // 1. Pembatasan aktivitas — mengutip radius persis seperti di A
+  // 1. Pembatasan aktivitas - mengutip radius persis seperti di A
   const cLarangan = firstMatch(PEMICU.larangan);
   if (cLarangan) {
     const r = findRadius(cLarangan) ?? radius;
@@ -273,7 +273,7 @@ export function extractRecommendationActions(
     );
   }
 
-  // 2. Siap mengungsi — hanya bila A menyebutnya, atau matriks Siaga/Awas untuk tingkatnya
+  // 2. Siap mengungsi - hanya bila A menyebutnya, atau matriks Siaga/Awas untuk tingkatnya
   const cUngsi = firstMatch(PEMICU.pengungsian);
   if (cUngsi) {
     actions.push(
@@ -317,7 +317,7 @@ export function extractRecommendationActions(
     );
   }
 
-  // 4. Kesiapsiagaan — hanya mengutip istilah yang ada di A
+  // 4. Kesiapsiagaan - hanya mengutip istilah yang ada di A
   const cSiaga = firstMatch(PEMICU.siaga);
   if (cSiaga) {
     const terms = pickTerms(cleaned, ISTILAH_SIAGA);
@@ -350,7 +350,7 @@ export function extractRecommendationActions(
     );
   }
 
-  // 6. Relokasi atau penataan ruang — hanya mengutip istilah yang ada di A
+  // 6. Relokasi atau penataan ruang - hanya mengutip istilah yang ada di A
   const cTata = firstMatch(PEMICU.penataan);
   if (cTata) {
     const terms = pickTerms(cleaned, ISTILAH_TEKNIS);
@@ -366,7 +366,7 @@ export function extractRecommendationActions(
     );
   }
 
-  // 7. Konfirmasi balik — selalu ada bila ada rekomendasi resmi aktif
+  // 7. Konfirmasi balik - selalu ada bila ada rekomendasi resmi aktif
   actions.push(
     item(
       7,

@@ -35,7 +35,7 @@ export async function getDataFreshness(): Promise<DataFreshnessInfo> {
       ageMinutes,
       level: ageMinutes > 360 ? "stale" : "fresh",
       isStaleForLiveClaims: ageMinutes > 360,
-      bannerText: "Mode Snapshot — menggunakan salinan lokal data resmi MAGMA PVMBG.",
+      bannerText: "Mode Snapshot - menggunakan salinan lokal data resmi MAGMA PVMBG.",
     };
   }
 
@@ -51,8 +51,8 @@ export async function getDataFreshness(): Promise<DataFreshnessInfo> {
     isStaleForLiveClaims: ageMinutes > 30,
     bannerText:
       level === "stale"
-        ? "Data sinkronisasi live melewati ambang 30 menit — klaim 'hari ini' tidak diberi label ✅."
-        : "Mode Live — terhubung ke API MAGMA PVMBG via cache server.",
+        ? "Data sinkronisasi live melewati ambang 30 menit - klaim 'hari ini' tidak diberi label ✅."
+        : "Mode Live - terhubung ke API MAGMA PVMBG via cache server.",
   };
 }
 

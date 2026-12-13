@@ -11,7 +11,7 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
     route: "/peta",
     targetSelector: '[data-tour="peta-simulasi"]',
     narration:
-      "Halo! Saya pemandu KOMPAK (Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan). Mari kita mulai dari peran ESDM di peta nasional — klik jalankan untuk menyimulasikan kenaikan status G. Marapi ke Level III (Siaga) agar sistem otomatis menghitung kecamatan terdampak dan urutan prioritas.",
+      "Halo! Saya pemandu KOMPAK (Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan). Mari kita mulai dari peran ESDM di peta nasional - klik jalankan untuk menyimulasikan kenaikan status G. Marapi ke Level III (Siaga) agar sistem otomatis menghitung kecamatan terdampak dan urutan prioritas.",
     highlight:
       "Pipeline otomatis menilai tingkat paparan penduduk zona bahaya KRB serta memantau batas waktu respons tiap daerah.",
     actionLabel: "Simulasikan G. Marapi (Siaga)",
@@ -44,9 +44,9 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
     route: "/peta",
     targetSelector: '[data-tour="peta-queue-panel"]',
     narration:
-      "Sekarang kita beralih ke sudut pandang BPBD Kab. Agam — mereka hanya melihat wilayah kerjanya. Mari buka kecamatan prioritas Sungai Pua, lalu konfirmasi bahwa rekomendasi sudah diterima & dipahami serta catat tindak lanjut awal yang dijalankan.",
+      "Sekarang kita beralih ke sudut pandang BPBD Kab. Agam - mereka hanya melihat wilayah kerjanya. Mari buka kecamatan prioritas Sungai Pua, lalu konfirmasi bahwa rekomendasi sudah diterima & dipahami serta catat tindak lanjut awal yang dijalankan.",
     highlight:
-      "Empat tahap utama — rekomendasi terbit, diterima Pemda, tindak lanjut awal, hingga penanganan selesai — tercatat waktunya; bila melewati batas waktu respons, sistem otomatis mengirim eskalasi.",
+      "Empat tahap utama - rekomendasi terbit, diterima Pemda, tindak lanjut awal, hingga penanganan selesai - tercatat waktunya; bila melewati batas waktu respons, sistem otomatis mengirim eskalasi.",
     actionLabel: "Konfirmasi Diterima & Catat Tindak Lanjut",
     actionDoneLabel: "Sungai Pua diterima dan tindak lanjut awal tercatat",
     petunjuk: ["Buka kecamatan Sungai Pua di antrean", "Klik Diterima lalu catat tindak lanjut awal"],
@@ -78,7 +78,7 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
     targetSelector: '[data-tour="penugasan-kanban"]',
     narration:
       "Pemda dapat langsung menyusun pesan WhatsApp resmi untuk relawan terpilih. Isi pesan sudah memuat teks rekomendasi resmi PVMBG dan tautan pelaporan, serta disaring agar bebas dari usulan non-resmi.",
-    highlight: "Pesan WA terverifikasi bebas halusinasi — hanya mengutip rekomendasi resmi PVMBG + tautan tugas.",
+    highlight: "Pesan WA terverifikasi bebas halusinasi - hanya mengutip rekomendasi resmi PVMBG + tautan tugas.",
     actionLabel: "Buka Pratinjau Pesan WhatsApp",
     actionDoneLabel: "Pesan WhatsApp resmi siap, tidak terkirim sungguhan",
     petunjuk: ["Pilih relawan yang ditugaskan", "Klik Kirim WA untuk melihat pesannya"],

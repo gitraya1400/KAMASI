@@ -1,7 +1,7 @@
 import { extractRadiusKm, extractRecommendationActions } from "@/lib/siagaops/extractor";
 
 /**
- * M3 — akurasi ekstraksi pada set uji emas berlabel TIM (guide 9). Label dari AI tidak dipakai.
+ * M3 - akurasi ekstraksi pada set uji emas berlabel TIM (guide 9). Label dari AI tidak dipakai.
  * Kategori dianggap kena bila kategori label termasuk kategori yang dipicu ekstraktor untuk klausa itu.
  */
 

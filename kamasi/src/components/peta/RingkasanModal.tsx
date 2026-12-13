@@ -54,7 +54,7 @@ export default function RingkasanModal({ detail, onClose }: { detail: LembarDeta
           <img src="/images/logo-kompak.png?v=2" alt="Logo KOMPAK" className="h-11 w-auto shrink-0 object-contain" />
           <div className="flex-1">
             <div className="text-xs font-bold uppercase tracking-widest text-[#71717A]">
-              KOMPAK — Koordinasi Operasional Mitigasi &amp; Penanganan Aksi Kebencanaan
+              KOMPAK - Koordinasi Operasional Mitigasi &amp; Penanganan Aksi Kebencanaan
             </div>
             <h1 className="text-2xl font-extrabold text-[#141417]">{l.title}</h1>
           </div>
@@ -155,7 +155,7 @@ export default function RingkasanModal({ detail, onClose }: { detail: LembarDeta
             <ul className="mt-1 space-y-1.5">
               {detail.reports.map((r) => (
                 <li key={r.id} className="rounded-lg border border-[#DBEAFE] bg-[#F5F9FF] px-3 py-2 text-[13px]">
-                  <span className="font-bold">{r.kec_name}</span> — {r.condition_summary}
+                  <span className="font-bold">{r.kec_name}</span> - {r.condition_summary}
                   {r.needs_list.length > 0 && <span className="text-[#1E40AF]"> (Butuh: {r.needs_list.join(", ")})</span>}
                 </li>
               ))}

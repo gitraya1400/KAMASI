@@ -268,7 +268,7 @@ export default function OpsMapMapbox({
       if (status === 401 || status === 403) {
         setTileNotice("Token atau izin style Mapbox ditolak (HTTP " + status + ").");
       } else if (/failed to fetch|abort|network/i.test(msg)) {
-        setTileNotice("Sebagian tile peta sempat lambat dimuat — geser atau zoom ulang bila perlu.");
+        setTileNotice("Sebagian tile peta sempat lambat dimuat - geser atau zoom ulang bila perlu.");
       }
     });
     map.on("idle", () => setTileNotice(null));
@@ -310,7 +310,7 @@ export default function OpsMapMapbox({
     for (const v of visibleVolcanoes) {
       const el = buildVolcanoMarkerEl(v.status, {
         interactive: true,
-        title: `G. ${v.name} — ${v.status}`,
+        title: `G. ${v.name} - ${v.status}`,
       });
       if (v.status === "Normal") {
         el.style.opacity = "0.72";

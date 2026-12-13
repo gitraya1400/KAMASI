@@ -293,7 +293,7 @@ export default function LoginPanel({
 
             {/* Structured Formal Inputs Form */}
             <form onSubmit={formLogin} className="mt-6 space-y-[18px]">
-              {/* Field — Email Instansi */}
+              {/* Field - Email Instansi */}
               <div>
                 <label
                   htmlFor="login-email"
@@ -323,7 +323,7 @@ export default function LoginPanel({
                 </div>
               </div>
 
-              {/* Field — Kata Sandi */}
+              {/* Field - Kata Sandi */}
               <div>
                 <label
                   htmlFor="login-password"
@@ -399,7 +399,7 @@ export default function LoginPanel({
                 </p>
               )}
 
-              {/* Flat Sharp Primary CTA Button — Zero Shadow */}
+              {/* Flat Sharp Primary CTA Button - Zero Shadow */}
               <button
                 type="submit"
                 disabled={busyId !== null}
@@ -449,7 +449,7 @@ export default function LoginPanel({
                         type="button"
                         disabled={busyId !== null}
                         onClick={() => handleRoleCircleClick(role)}
-                        title={`${rv.label} — ${rv.tagline}`}
+                        title={`${rv.label} - ${rv.tagline}`}
                         className="group flex flex-col overflow-hidden rounded-none border bg-white text-center transition-colors hover:border-[#17365D]/40 disabled:opacity-60"
                         style={{
                           borderColor: isExpanded ? rv.color : "#E2E8F0",

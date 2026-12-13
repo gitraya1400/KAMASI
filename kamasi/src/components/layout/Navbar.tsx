@@ -62,7 +62,7 @@ export default function Navbar() {
       <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <Link
           href={user ? user.home : "/masuk"}
-          title="KOMPAK — Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan"
+          title="KOMPAK - Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan"
           className="flex shrink-0 items-center gap-2.5"
         >
           <Image

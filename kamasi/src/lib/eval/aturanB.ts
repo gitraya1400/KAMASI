@@ -220,7 +220,7 @@ export interface LembarUnsur {
   sumber: string | null;
 }
 
-/** Aturan 5: kartu lima unsur — bahaya, panduan tindakan, lokasi, waktu berlaku, sumber resmi. */
+/** Aturan 5: kartu lima unsur - bahaya, panduan tindakan, lokasi, waktu berlaku, sumber resmi. */
 export function auditLimaUnsur(lembar: LembarUnsur[]): HasilAturan & { tanpaWilayah: number } {
   const h = hasil("lima_unsur", "Kartu lima unsur lengkap", "lembar");
   let tanpaWilayah = 0;

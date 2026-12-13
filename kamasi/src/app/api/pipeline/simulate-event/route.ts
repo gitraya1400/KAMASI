@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const res = await triggerSimulatedLembarDispatch({
     volcanoCode: parsed.data.volcanoCode,
     statusLevel: parsed.data.statusLevel,
-    title: `G. ${volcano.name} — ${statusTextFromLevel(parsed.data.statusLevel)}`,
+    title: `G. ${volcano.name} - ${statusTextFromLevel(parsed.data.statusLevel)}`,
     officialText: parsed.data.officialText,
   });
   if (!res.lembarId) {
