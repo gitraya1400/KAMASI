@@ -6,6 +6,7 @@ const isVercel = Boolean(process.env.VERCEL);
 
 const nextConfig: NextConfig = {
   ...(isVercel ? {} : { output: "standalone" as const }),
+  poweredByHeader: false,
   serverExternalPackages: ["pg"],
   outputFileTracingRoot: projectRoot,
   outputFileTracingIncludes: {
