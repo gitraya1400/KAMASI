@@ -552,8 +552,6 @@ export function mergePetaData(raw: PetaData, state: SandboxState): PetaData {
   const simLembar: LembarSummary[] = [];
   const simItems: QueueItem[] = [];
   const simPoints: KecPoint[] = [];
-  const simVolcanoLevel = new Map<string, number>();
-
   for (const ev of state.simulatedEvents) {
     const scopedItems = ev.items.filter((i) => inScope(i.kabCode));
     const scopedPoints = ev.points.filter((p) => inScope(p.kabCode));
@@ -562,8 +560,6 @@ export function mergePetaData(raw: PetaData, state: SandboxState): PetaData {
       simItems.push(...scopedItems);
       simPoints.push(...scopedPoints);
     }
-    const prev = simVolcanoLevel.get(ev.volcanoCode) ?? 0;
-    if (ev.statusLevel > prev) simVolcanoLevel.set(ev.volcanoCode, ev.statusLevel);
   }
 
   const existingLembarIds = new Set(raw.lembar.map((l) => l.id));
@@ -606,10 +602,8 @@ export function mergePetaData(raw: PetaData, state: SandboxState): PetaData {
     };
   });
 
-  const mergedVolcanoes = raw.volcanoes.map((v) => {
-    const lvl = Math.max(v.status_level, simVolcanoLevel.get(v.code) ?? 0);
-    return { ...v, status_level: lvl, status: statusTextFromLevel(lvl) };
-  });
+  // Status gunung di peta tetap persis dari MAGMA; kejadian simulasi hanya muncul di antrean berlabel SIMULASI
+  const mergedVolcanoes = raw.volcanoes;
 
   const totals = {
     tinggi: combinedItems.filter((i) => i.tier === "tinggi").length,

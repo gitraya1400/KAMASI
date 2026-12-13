@@ -16,7 +16,7 @@ export default function AppFooter() {
           </span>
         </div>
         <div>
-          KOMPAK bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status bencana.
+          KOMPAK bukan kanal peringatan resmi PVMBG dan tidak menerbitkan atau mengubah status bencana.
         </div>
       </div>
     </footer>

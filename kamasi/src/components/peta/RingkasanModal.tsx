@@ -179,7 +179,7 @@ export default function RingkasanModal({ detail, onClose }: { detail: LembarDeta
         )}
 
         <footer className="mt-6 border-t border-[#E6E4DF] pt-2 text-[11px] text-[#71717A]">
-          Dicetak {fmtDateTime(new Date().toISOString())} WIB. KOMPAK bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status.
+          Dicetak {fmtDateTime(new Date().toISOString())} WIB. KOMPAK bukan kanal peringatan resmi PVMBG dan tidak menerbitkan atau mengubah status.
           Keputusan pengerahan, anggaran, dan status keadaan darurat tetap di tangan pemerintah daerah.
         </footer>
       </div>

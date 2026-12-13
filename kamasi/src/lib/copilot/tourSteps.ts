@@ -16,7 +16,7 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
       "Pipeline otomatis menilai tingkat paparan penduduk zona bahaya KRB serta memantau batas waktu respons tiap daerah.",
     actionLabel: "Simulasikan G. Marapi (Siaga)",
     actionDoneLabel: "Lembar G. Marapi Siaga terbit, kecamatan terdampak masuk antrean",
-    petunjuk: ["G. Marapi naik ke Level III Siaga", "Klik simulasi agar kecamatan terdampak dihitung"],
+    petunjuk: ["Simulasi: G. Marapi naik ke Level III Siaga", "Klik simulasi agar kecamatan terdampak dihitung"],
   },
   {
     id: "step-2-esdm-cctv",

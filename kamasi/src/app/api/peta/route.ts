@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseReady } from "@/lib/db";
 import { readScope, requireApi } from "@/lib/auth";
+import { getServerConfig } from "@/lib/env";
 import { loadOpsBoard } from "@/lib/ops/queue";
 import { BASE_PARAMS, runSensitivity } from "@/lib/siagaops/score";
 import { statusTextFromLevel } from "@/lib/siagaops/status";
@@ -14,17 +15,27 @@ export async function GET(req: Request) {
   const db = await ensureDatabaseReady();
   const board = await loadOpsBoard(db, readScope(g.session));
 
-  // Seluruh 69 gunung api yang dipantau PVMBG, dengan tingkat terkini (atau simulasi aktif bila sedang dijalankan)
-  const volcanoes = await db.query<{ code: string; name: string; lat: number; lon: number; status_level: number }>(
-    "SELECT code, name, lat, lon, status_level FROM volcanoes WHERE lat IS NOT NULL AND lon IS NOT NULL ORDER BY code"
+  // Seluruh 69 gunung api yang dipantau PVMBG. Tingkat aktivitas selalu persis dari MAGMA:
+  // lembar simulasi atau lembar lama tidak boleh mengubah status yang ditampilkan (aturan atribusi panitia).
+  const volcanoes = await db.query<{
+    code: string;
+    name: string;
+    lat: number;
+    lon: number;
+    status_level: number;
+    status_since: string | null;
+    fetched_at: string | null;
+  }>(
+    "SELECT code, name, lat, lon, status_level, status_since, fetched_at FROM volcanoes WHERE lat IS NOT NULL AND lon IS NOT NULL ORDER BY code"
   );
-  const activeLevelByVolcano = new Map<string, number>();
-  for (const l of board.lembar) {
-    if (l.hazardType === "VOLCANO" && l.volcanoCode && typeof l.statusLevel === "number") {
-      const prev = activeLevelByVolcano.get(l.volcanoCode) ?? 0;
-      if (l.statusLevel > prev) activeLevelByVolcano.set(l.volcanoCode, l.statusLevel);
-    }
-  }
+  const mode = getServerConfig().dataMode;
+  const fetchedAt = volcanoes.reduce<string | null>((maks, v) => {
+    if (!v.fetched_at) return maks;
+    const iso = new Date(v.fetched_at).toISOString();
+    return !maks || iso > maks ? iso : maks;
+  }, null);
+  // Snapshot selalu bukan data terkini; mode live dianggap basi bila lebih dari 60 menit tidak diperbarui
+  const stale = mode !== "live" || !fetchedAt || Date.now() - Date.parse(fetchedAt) > 60 * 60_000;
 
   const totals = {
     tinggi: board.items.filter((i) => i.tier === "tinggi").length,
@@ -42,10 +53,16 @@ export async function GET(req: Request) {
     lembar: board.lembar,
     items: board.items,
     points: board.points,
-    volcanoes: volcanoes.map((v) => {
-      const effectiveLevel = Math.max(v.status_level, activeLevelByVolcano.get(v.code) ?? 0);
-      return { ...v, status_level: effectiveLevel, status: statusTextFromLevel(effectiveLevel) };
-    }),
+    volcanoes: volcanoes.map((v) => ({
+      code: v.code,
+      name: v.name,
+      lat: v.lat,
+      lon: v.lon,
+      status_level: v.status_level,
+      status: statusTextFromLevel(v.status_level),
+      status_since: v.status_since,
+    })),
+    sumber: { mode, fetchedAt, stale },
     totals,
     params: BASE_PARAMS,
     sensitivity: runSensitivity(board.sensitivityUnits),

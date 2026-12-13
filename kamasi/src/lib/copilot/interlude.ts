@@ -62,7 +62,7 @@ export const BAB_DEMO: BabDemo[] = [
         jenis: "bicara",
         peran: "esdm",
         sisi: "kiri",
-        teks: "G. Marapi naik ke Siaga, rekomendasi PVMBG harus segera sampai ke daerah yang terdampak",
+        teks: "Skenario simulasi: G. Marapi naik ke Siaga, rekomendasi PVMBG harus segera sampai ke daerah yang terdampak",
       },
       {
         jenis: "sorotan",

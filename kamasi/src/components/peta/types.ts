@@ -10,7 +10,17 @@ export interface PetaData {
   lembar: LembarSummary[];
   items: QueueItem[];
   points: KecPoint[];
-  volcanoes: Array<{ code: string; name: string; lat: number; lon: number; status_level: number; status: StatusName }>;
+  volcanoes: Array<{
+    code: string;
+    name: string;
+    lat: number;
+    lon: number;
+    status_level: number;
+    status: StatusName;
+    status_since?: string | null;
+  }>;
+  /** Asal data status gunung: mode, waktu terakhir diambil dari MAGMA, dan apakah sudah bukan data terkini */
+  sumber?: { mode: "live" | "snapshot"; fetchedAt: string | null; stale: boolean };
   totals: {
     tinggi: number;
     sedang: number;

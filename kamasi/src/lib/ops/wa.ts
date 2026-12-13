@@ -62,7 +62,7 @@ export function buildWaMessage(i: WaInput): string {
   lines.push(`Sumber: MAGMA Indonesia, PVMBG${i.lembar.shareUrl ? ` ${i.lembar.shareUrl}` : ""}`, "");
 
   lines.push(`*Lapor kondisi lapangan:* ${i.laporUrl}`, "");
-  lines.push(`Dikirim lewat KOMPAK atas persetujuan ${i.pemda}. KOMPAK bukan kanal peringatan resmi.`);
+  lines.push(`Dikirim lewat KOMPAK atas persetujuan ${i.pemda}. KOMPAK bukan kanal peringatan resmi PVMBG.`);
   return lines.join("\n");
 }
 

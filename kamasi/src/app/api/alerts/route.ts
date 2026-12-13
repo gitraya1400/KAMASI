@@ -51,7 +51,7 @@ export async function GET(req: Request) {
     activeLembar,
     attribution: {
       source: "MAGMA Indonesia, PVMBG",
-      disclaimer: "KOMPAK bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status bencana.",
+      disclaimer: "KOMPAK bukan kanal peringatan resmi PVMBG dan tidak menerbitkan atau mengubah status bencana.",
     },
   });
 }

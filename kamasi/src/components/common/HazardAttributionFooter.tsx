@@ -1,38 +1,27 @@
-import React from "react";
+import { fmtDateTime } from "@/components/ui/tokens";
 
 interface Props {
-  updatedAtWib: string;
-  dataMode?: "live" | "snapshot";
-  extraNote?: string;
-  compact?: boolean;
+  /** Waktu terakhir data status diambil dari MAGMA (ISO) */
+  fetchedAt: string | null;
+  mode: "live" | "snapshot";
+  /** True bila data sudah bukan data terkini (snapshot, atau live yang lama tidak diperbarui) */
+  stale: boolean;
 }
 
-export default function HazardAttributionFooter({
-  updatedAtWib,
-  dataMode = "snapshot",
-  extraNote,
-  compact = false,
-}: Props) {
+/** Atribusi wajib panitia untuk tampilan informasi kebencanaan: sumber, waktu data, dan batas kewenangan. */
+export default function HazardAttributionFooter({ fetchedAt, mode, stale }: Props) {
   return (
-    <div
-      className={`border-t border-[#EAE7E1] text-[#64646E] ${
-        compact ? "pt-2.5 mt-2.5 text-[11px]" : "pt-3 mt-3 text-xs"
-      } flex flex-wrap items-center justify-between gap-2`}
-    >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="font-semibold text-[#27272A]">Sumber: MAGMA Indonesia, PVMBG</span>
-        <span className="text-[#CBD5E1]">|</span>
-        <span>Diperbarui: {updatedAtWib}</span>
-        {dataMode === "snapshot" && (
-          <span className="inline-block rounded-md border border-[#F6C8A6] bg-[#FFF1E6] px-1.5 py-0.5 text-[10px] font-semibold text-[#C85312]">
-            Mode Snapshot
+    <div className="max-w-[340px] rounded-lg border border-[#E2E8F0] bg-white/95 px-2.5 py-1.5 text-[11px] leading-snug text-[#475569] shadow-xs backdrop-blur-xs">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span className="font-bold text-[#17365D]">MAGMA Indonesia, PVMBG</span>
+        <span>Data per {fmtDateTime(fetchedAt)} WIB</span>
+        {stale && (
+          <span className="rounded-md bg-[#FFF1E6] px-1.5 py-0.5 text-[10px] font-bold text-[#C85312]">
+            {mode === "snapshot" ? "Snapshot, bukan data terkini" : "Bukan data terkini"}
           </span>
         )}
-        {extraNote && <span className="block w-full text-[11px] text-[#C85312] mt-0.5">{extraNote}</span>}
       </div>
-      <span className="text-[11px] text-[#787882]">
-        KOMPAK bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status bencana.
-      </span>
+      <div className="mt-0.5 text-[10.5px] text-[#64748B]">Bukan kanal peringatan resmi PVMBG</div>
     </div>
   );
 }

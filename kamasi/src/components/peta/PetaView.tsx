@@ -28,6 +28,7 @@ import type { Tier } from "@/lib/siagaops/score";
 import { STATUS_COLOR, statusTextFromLevel } from "@/lib/siagaops/status";
 import { BrandIcon, HAZARD_BRAND_ICON, SimChip } from "@/components/ui/bits";
 import TarsiusLoader from "@/components/ui/TarsiusLoader";
+import HazardAttributionFooter from "@/components/common/HazardAttributionFooter";
 import { Lambang } from "@/components/admin/Lambang";
 import { HAZARD_VISUAL, TIER_VISUAL, fmtDur } from "@/components/ui/tokens";
 import QueueList from "@/components/peta/QueueList";
@@ -437,6 +438,15 @@ export default function PetaView({
         isFullscreen={mapFullscreen}
         onToggleFullscreen={() => void toggleMapFullscreen()}
         heightClassName="h-full w-full"
+        atribusi={
+          data.sumber ? (
+            <HazardAttributionFooter
+              fetchedAt={data.sumber.fetchedAt}
+              mode={data.sumber.mode}
+              stale={data.sumber.stale}
+            />
+          ) : null
+        }
       />
 
       {/* 2. Tombol Buka Panel Mengambang (saat panel kanan ditutup) */}

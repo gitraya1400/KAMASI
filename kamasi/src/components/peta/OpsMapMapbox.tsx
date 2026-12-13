@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { ChevronDown, ChevronUp, Crosshair, Globe2, Info, Maximize2, Minimize2 } from "lucide-react";
@@ -24,6 +24,16 @@ export interface MapVolcano {
   lat: number;
   lon: number;
   status: StatusName;
+  /** Tanggal status berlaku menurut MAGMA */
+  status_since?: string | null;
+}
+
+/** "11 Des 2026" dari tanggal status MAGMA; teks asli dipakai bila formatnya tidak dikenali */
+function fmtSejak(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00+07:00` : raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 }
 
 export interface OpsMapProps {
@@ -45,6 +55,8 @@ export interface OpsMapProps {
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   heightClassName?: string;
+  /** Atribusi sumber dan waktu data, ditampilkan di bawah legenda */
+  atribusi?: ReactNode;
 }
 
 const INDONESIA_CENTER: [number, number] = [117.5, -2.5];
@@ -158,6 +170,7 @@ export default function OpsMapMapbox({
   isFullscreen = false,
   onToggleFullscreen,
   heightClassName = "h-[560px]",
+  atribusi,
 }: OpsMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
@@ -316,6 +329,7 @@ export default function OpsMapMapbox({
         el.style.opacity = "0.72";
       }
       const badgeColor = STATUS_COLOR[v.status];
+      const sejak = fmtSejak(v.status_since);
       el.addEventListener("mouseenter", () => {
         popup
           ?.setLngLat([v.lon, v.lat])
@@ -325,7 +339,8 @@ export default function OpsMapMapbox({
                 <b style="color:#0F172A">G. ${esc(v.name)}</b>
                 <span style="background:${badgeColor};color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px">${esc(v.status)}</span>
               </div>
-              <div style="margin-top:3px;font-size:10.5px;color:#2563A6;font-weight:600">Klik untuk pantau CCTV & VAR</div>
+              <div style="margin-top:3px;font-size:10.5px;color:#64748B">${sejak ? `Sejak ${esc(sejak)} | ` : ""}MAGMA Indonesia, PVMBG</div>
+              <div style="margin-top:2px;font-size:10.5px;color:#2563A6;font-weight:600">Klik untuk pantau CCTV & VAR</div>
             </div>`
           )
           .addTo(map);
@@ -568,6 +583,7 @@ export default function OpsMapMapbox({
             {legendOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
           </button>
         </div>
+        {atribusi}
       </div>
     </div>
   );
