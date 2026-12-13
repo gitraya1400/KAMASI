@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthContext";
+import { CopilotProvider } from "@/components/copilot/CopilotContext";
+import CopilotOverlay from "@/components/copilot/CopilotOverlay";
 import Navbar from "@/components/layout/Navbar";
 import AppFooter from "@/components/layout/AppFooter";
 
@@ -33,9 +35,12 @@ export default function RootLayout({
         className={`${plusJakartaSans.variable} ${geistMono.variable} font-sans antialiased siaga-bg text-[#334155] min-h-screen flex flex-col`}
       >
         <AuthProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <AppFooter />
+          <CopilotProvider>
+            <CopilotOverlay />
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <AppFooter />
+          </CopilotProvider>
         </AuthProvider>
       </body>
     </html>

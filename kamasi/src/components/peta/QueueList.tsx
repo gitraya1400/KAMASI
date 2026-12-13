@@ -12,13 +12,20 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { QueueItem, Stage } from "@/lib/ops/queue";
-import { LateBar, StageStepper } from "@/components/ui/bits";
-import { HAZARD_VISUAL, STAGES, STAGE_INDEX, TIER_VISUAL, fmtDur } from "@/components/ui/tokens";
+import { BrandIcon, HAZARD_BRAND_ICON, LateBar, StageStepper } from "@/components/ui/bits";
+import { TIER_VISUAL, fmtDur } from "@/components/ui/tokens";
 import { shortKabName } from "@/components/ui/roles";
+import { Lambang } from "@/components/admin/Lambang";
+
+const STAGE_DESC: Record<Stage, string> = {
+  T0: "Rekomendasi terbit · menunggu diterima",
+  T1: "Diterima Pemda · menunggu tindak lanjut",
+  T2: "Tindak lanjut awal berjalan",
+  T3: "Penanganan selesai",
+};
 
 function stageLabel(stage: Stage): string {
-  const s = STAGES[STAGE_INDEX[stage]];
-  return `${s.label} (${s.id})`;
+  return STAGE_DESC[stage];
 }
 
 export default function QueueList({
@@ -77,7 +84,6 @@ export default function QueueList({
     <ul className="space-y-2 p-3">
       {items.map((it, idx) => {
         const tv = TIER_VISUAL[it.tier];
-        const hz = HAZARD_VISUAL[it.hazard] ?? HAZARD_VISUAL.VOLCANO;
         const header = idx === 0 || items[idx - 1].tier !== it.tier;
         const selected = it.key === selectedKey;
         const d = it.dispatch;
@@ -155,30 +161,30 @@ export default function QueueList({
             <button
               type="button"
               onClick={() => onSelect(it.key)}
-              className={`group flex w-full items-stretch overflow-hidden rounded-xl border text-left transition ${
+              className={`group flex w-full flex-col gap-2 rounded-xl border px-3.5 py-2.5 text-left transition ${
                 selected
                   ? "border-[#17365D] bg-[#F8FBFF] ring-2 ring-[#17365D]/15"
                   : "border-[#E2E8F0] bg-white hover:border-[#94A3B8] hover:bg-[#FAFBFD]"
               }`}
             >
-              <span className="w-1 shrink-0" style={{ backgroundColor: tv.color }} />
-
-              <div className="flex min-w-0 flex-1 flex-col gap-2 px-3 py-2.5">
-                {/* Baris 1: Nama wilayah + status waktu */}
-                <div className="flex items-start justify-between gap-2">
+              {/* Baris 1: Nama wilayah + status waktu */}
+              <div className="flex w-full items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-bold text-[#0F172A] group-hover:text-[#17365D]">
                         {it.kecName}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#64748B]">
-                      <span className="truncate">{shortKabName(it.kabName)}</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#64748B]">
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        <Lambang kode={it.kabCode} nama={it.kabName} size={16} />
+                        <span className="truncate">{shortKabName(it.kabName)}</span>
+                      </span>
                       {showEventLabel && (
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1 truncate font-medium text-[#475569]">
-                            <hz.icon className="h-3 w-3 shrink-0" style={{ color: hz.color }} />
+                            <BrandIcon name={HAZARD_BRAND_ICON[it.hazard] ?? "gunungApi"} size={14} />
                             <span className="truncate max-w-[140px]">
                               {it.lembarTitle.replace(/^\[SIMULASI\]\s*/, "")}
                             </span>
@@ -245,7 +251,6 @@ export default function QueueList({
                     })}
                   </div>
                 )}
-              </div>
             </button>
           </li>
         );

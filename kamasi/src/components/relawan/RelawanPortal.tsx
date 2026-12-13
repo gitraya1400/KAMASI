@@ -12,6 +12,7 @@ import {
   Plus,
 } from "lucide-react";
 import { usePipelineStream } from "@/hooks/usePipelineStream";
+import { subscribeCopilotUiEvent } from "@/lib/copilot/sandboxStore";
 import { Lambang } from "@/components/admin/Lambang";
 import { BrandIcon, HAZARD_BRAND_ICON, type BrandIconName } from "@/components/ui/bits";
 import { HAZARD_VISUAL, fmtDur } from "@/components/ui/tokens";
@@ -82,7 +83,7 @@ function LaporanCard({ r, nowMs }: { r: LaporanSaya; nowMs: number }) {
             {r.kabCode ? (
               <Lambang kode={r.kabCode} nama={r.kabName} size={28} />
             ) : (
-              <hz.icon className="h-4 w-4" style={{ color: hz.color }} />
+              <BrandIcon name={HAZARD_BRAND_ICON[r.hazard] ?? "gunungApi"} size={26} />
             )}
           </div>
           <div className="min-w-0">
@@ -235,6 +236,16 @@ export default function RelawanPortal({ focusTugas }: { focusTugas: string | nul
   });
 
   useEffect(() => {
+    return subscribeCopilotUiEvent((evt) => {
+      if (evt.type === "relawan:refresh") {
+        void load();
+      } else if (evt.type === "relawan:set-tab") {
+        setTab(evt.tab);
+      }
+    });
+  }, [load]);
+
+  useEffect(() => {
     if (!data || !focusTugas || scrolledRef.current) return;
     scrolledRef.current = true;
     requestAnimationFrame(() => document.getElementById(`tugas-${focusTugas}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -315,6 +326,7 @@ export default function RelawanPortal({ focusTugas }: { focusTugas: string | nul
               <button
                 key={t.id}
                 type="button"
+                data-tour={t.id === "lapor" ? "relawan-lapor-tab" : undefined}
                 onClick={() => (t.id === "lapor" ? openLapor(null) : setTab(t.id))}
                 className={`flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-3 text-sm transition ${
                   active ? "border-[#17365D] font-semibold text-[#17365D]" : "border-transparent font-medium text-[#64748B] hover:text-[#17365D]"
@@ -340,6 +352,7 @@ export default function RelawanPortal({ focusTugas }: { focusTugas: string | nul
           <div className="pb-2">
             <button
               type="button"
+              data-tour="relawan-lapor-btn"
               onClick={() => openLapor(null)}
               className="inline-flex items-center gap-2 rounded-xl bg-[#2563A6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#17365D]"
             >
@@ -353,7 +366,7 @@ export default function RelawanPortal({ focusTugas }: { focusTugas: string | nul
       {/* TAB 1: TUGAS SAYA & TUGAS TERBUKA (2 Kolom Desktop ala Referensi 1) */}
       {tab === "tugas" && (
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
-          <div className="space-y-4">
+          <div data-tour="relawan-tugas-list" className="space-y-4">
             {aktif.length === 0 && data.tugasTerbuka.length === 0 && (
               <div className="flex h-48 flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#CBD5E1] bg-[#F7F9FC] text-[#64748B]">
                 <BrandIcon name="target" size={44} />

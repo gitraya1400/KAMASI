@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowUpRight, CircleDashed, Inbox, Map as MapIcon, Pencil, Plus, UserRound, UserRoundCheck, UserRoundX, Users, X } from "lucide-react";
+import { BrandIcon, HAZARD_BRAND_ICON } from "@/components/ui/bits";
 import { HAZARD_VISUAL } from "@/components/ui/tokens";
 import type { AdminSettings, Hazard, KontakRow } from "@/lib/ops/admin";
 import { HAZARD_LIST, sendJson, useBusy } from "@/components/admin/shared";
@@ -237,7 +238,6 @@ function KontakForm({
             {HAZARD_LIST.map((h) => {
               const v = HAZARD_VISUAL[h];
               const on = f.hazardScope.includes(h);
-              const Icon = v.icon;
               return (
                 <button
                   key={h}
@@ -247,7 +247,7 @@ function KontakForm({
                   className="inline-flex h-11 items-center gap-2 rounded-xl border px-3.5 text-[14px] font-semibold transition"
                   style={on ? { color: "#17365D", backgroundColor: "#EAF3FA", borderColor: "#2563A6" } : { color: "#64748B", backgroundColor: "#FFFFFF", borderColor: "#E2E8F0" }}
                 >
-                  <Icon className="size-4" />
+                  <BrandIcon name={HAZARD_BRAND_ICON[h] ?? "gunungApi"} size={22} className={on ? "" : "opacity-55 grayscale"} />
                   {v.label}
                 </button>
               );
@@ -479,10 +479,9 @@ export default function KontakTab({ data, onChanged }: { data: AdminSettings; on
         <span className="flex items-center gap-1.5">
           {k.hazardScope.map((h) => {
             const v = HAZARD_VISUAL[h];
-            const Icon = v.icon;
             return (
-              <span key={h} title={v.label} className="grid size-8 place-items-center rounded-full bg-[#EAF3FA] text-[#2563A6]">
-                <Icon className="size-4" aria-hidden />
+              <span key={h} title={v.label} className="grid size-8 place-items-center rounded-full border border-[#E2E8F0] bg-[#F7F9FC]">
+                <BrandIcon name={HAZARD_BRAND_ICON[h] ?? "gunungApi"} size={20} />
                 <span className="sr-only">{v.label}</span>
               </span>
             );

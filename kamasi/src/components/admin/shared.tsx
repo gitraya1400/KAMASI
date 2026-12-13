@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { BrandIcon, HAZARD_BRAND_ICON } from "@/components/ui/bits";
 import { HAZARD_VISUAL } from "@/components/ui/tokens";
 import type { Hazard } from "@/lib/ops/admin";
 
@@ -10,16 +11,15 @@ export const HAZARD_LIST: Hazard[] = ["VOLCANO", "GROUNDMOVE", "QUAKE"];
 
 export function HazardChip({ h, on = true, onClick }: { h: Hazard; on?: boolean; onClick?: () => void }) {
   const v = HAZARD_VISUAL[h];
-  const Icon = v.icon;
   const Comp = onClick ? "button" : "span";
   return (
     <Comp
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold transition ${onClick ? "cursor-pointer" : ""}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold transition ${onClick ? "cursor-pointer" : ""}`}
       style={on ? { color: v.color, backgroundColor: v.color + "14", borderColor: v.color + "40" } : { color: "#A1A1AA", backgroundColor: "#FAFAFA", borderColor: "#E4E4E7" }}
     >
-      <Icon className="h-3.5 w-3.5" />
+      <BrandIcon name={HAZARD_BRAND_ICON[h] ?? "gunungApi"} size={16} className={on ? "" : "opacity-50 grayscale"} />
       {v.label}
     </Comp>
   );

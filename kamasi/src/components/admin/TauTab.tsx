@@ -3,6 +3,7 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight, Hourglass, Pencil, Plus, Trash2, Zap } from "lucide-react";
+import { BrandIcon, HAZARD_BRAND_ICON } from "@/components/ui/bits";
 import { HAZARD_VISUAL } from "@/components/ui/tokens";
 import type { AdminSettings, Hazard, TauRow } from "@/lib/ops/admin";
 import { REMINDER_AT } from "@/lib/ops/tau";
@@ -59,7 +60,6 @@ function Langkah({ ilustrasi, children, title }: { ilustrasi: ReactNode; childre
 
 function SlideBencana({ hazard, tau }: { hazard: Hazard; tau: number }) {
   const v = HAZARD_VISUAL[hazard];
-  const HI = v.icon;
   const Adegan = ADEGAN[hazard];
   const ingat = Math.round(tau * REMINDER_AT.lainnya);
   const ingatTinggi = Math.round(tau * REMINDER_AT.tinggi);
@@ -72,8 +72,8 @@ function SlideBencana({ hazard, tau }: { hazard: Hazard; tau: number }) {
 
       <div>
         <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#EAF3FA] text-[#2563A6]">
-            <HI className="size-5" strokeWidth={2} />
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#E2E8F0] bg-white">
+            <BrandIcon name={HAZARD_BRAND_ICON[hazard] ?? "gunungApi"} size={28} />
           </span>
           <h3 className="text-[24px] font-bold text-[#17365D]">{v.label}</h3>
         </div>
@@ -278,7 +278,6 @@ function TauForm({
   const [d, setD] = useState(ubah.draft);
   const { busy, err, run } = useBusy();
   const v = HAZARD_VISUAL[d.hazard];
-  const Icon = v.icon;
   const kotaBebas = kotaBebasUntuk(d.hazard);
 
   const kotaOptions = useMemo<ComboboxOption[]>(
@@ -313,8 +312,8 @@ function TauForm({
           {ubah.jenis === "khusus" && d.kabCode ? (
             <Lambang kode={d.kabCode} nama={wilayahNama ?? ""} size={44} />
           ) : (
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#EAF3FA] text-[#2563A6]">
-              <Icon className="size-5" />
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#E2E8F0] bg-[#F7F9FC]">
+              <BrandIcon name={HAZARD_BRAND_ICON[d.hazard] ?? "gunungApi"} size={28} />
             </span>
           )}
           <div className="min-w-0">
@@ -332,12 +331,11 @@ function TauForm({
                 ariaLabel="Jenis bencana"
                 options={HAZARD_LIST.map((h) => {
                   const hv = HAZARD_VISUAL[h];
-                  const HI = hv.icon;
                   return {
                     value: h,
                     label: (
                       <span className="inline-flex items-center gap-1.5">
-                        <HI className="size-4" /> {hv.label}
+                        <BrandIcon name={HAZARD_BRAND_ICON[h] ?? "gunungApi"} size={18} /> {hv.label}
                       </span>
                     ),
                   };
@@ -426,7 +424,6 @@ function BarisPengecualian({ r, umumMenit, byCode, onUbah, onChanged }: { r: Tau
   const kab = r.kabCode!;
   const nama = namaPendek(byCode.get(kab)?.name ?? kab);
   const v = HAZARD_VISUAL[r.hazard];
-  const HI = v.icon;
   const selisih = umumMenit == null ? 0 : umumMenit - r.tauMenit;
 
   const hapus = async () => {
@@ -443,7 +440,7 @@ function BarisPengecualian({ r, umumMenit, byCode, onUbah, onChanged }: { r: Tau
           <Lambang kode={kab} nama={nama} size={40} />
           <span className="truncate text-[16px] font-bold text-[#17365D]">{nama}</span>
           <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F7F9FC] px-3 text-[14px] font-medium text-[#334155]">
-            <HI className="size-4 text-[#64748B]" strokeWidth={1.8} /> {v.label}
+            <BrandIcon name={HAZARD_BRAND_ICON[r.hazard] ?? "gunungApi"} size={18} /> {v.label}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

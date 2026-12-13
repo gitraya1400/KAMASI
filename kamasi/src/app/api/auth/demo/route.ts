@@ -26,8 +26,11 @@ export async function POST(req: Request) {
   const user = await loadOpsUser(parsed.data.userId);
   if (!user) return NextResponse.json({ error: "Akun demo tidak aktif." }, { status: 403 });
 
-  const db = await ensureDatabaseReady();
-  await writeAudit(db, user, "OPS_LOGIN_DEMO", "ops_users", user.id, null, { simulasi: true });
+  const isSandboxSwitch = req.headers.get("x-siaga-sandbox") === "1";
+  if (!isSandboxSwitch) {
+    const db = await ensureDatabaseReady();
+    await writeAudit(db, user, "OPS_LOGIN_DEMO", "ops_users", user.id, null, { simulasi: true });
+  }
   const res = NextResponse.json({ ok: true, user: publicUser(user) });
   setSessionCookie(res, user);
   return res;

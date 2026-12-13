@@ -31,12 +31,16 @@ export interface OpsMapProps {
   volcanoes: MapVolcano[];
   selectedKey: string | null;
   onSelect: (itemKey: string) => void;
+  /** Dipanggil saat petugas klik ikon gunung api di peta untuk membuka pantauan CCTV & VAR */
+  onSelectVolcano?: (volcanoCode: string) => void;
   /** Bila filter/pencarian aktif, hanya titik dengan itemKey di himpunan ini yang disorot penuh */
   matchedKeys?: Set<string> | null;
   /** ID lembar yang sedang difilter (atau null untuk semua lembar) agar kamera otomatis fokus ke wilayah terkait */
   focusKey?: string | null;
   /** Tampilkan tombol cepat kembali ke tampilan penuh Nusantara */
   showNationalReset?: boolean;
+  /** Lebar panel mengambang di sisi kanan (px) agar kamera tidak tertutup panel */
+  rightInsetPx?: number;
   /** Status layar penuh dari parent */
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -146,9 +150,11 @@ export default function OpsMapMapbox({
   volcanoes,
   selectedKey,
   onSelect,
+  onSelectVolcano,
   matchedKeys = null,
   focusKey = null,
   showNationalReset = true,
+  rightInsetPx = 0,
   isFullscreen = false,
   onToggleFullscreen,
   heightClassName = "h-[560px]",
@@ -160,6 +166,8 @@ export default function OpsMapMapbox({
   const fittedRef = useRef(false);
   const lastFocusKeyRef = useRef<string | null | undefined>(undefined);
   const onSelectRef = useRef(onSelect);
+  const onSelectVolcanoRef = useRef(onSelectVolcano);
+  const rightInsetRef = useRef(rightInsetPx);
   const [zoom, setZoom] = useState(4.3);
   const [tileNotice, setTileNotice] = useState<string | null>(null);
   const [basemapMode, setBasemapMode] = useState<BasemapMode>("standard");
@@ -167,6 +175,16 @@ export default function OpsMapMapbox({
   const [showNormalVolcanoes, setShowNormalVolcanoes] = useState(true);
   const basemapModeRef = useRef<BasemapMode>("standard");
   const { token, style } = getMapboxConfig();
+
+  const getBoundsPadding = useCallback((base: number) => {
+    const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+    return {
+      top: base + 14,
+      bottom: base + 18,
+      left: base,
+      right: isDesktop ? rightInsetRef.current + base : base,
+    };
+  }, []);
 
   const normalVolcanoCount = useMemo(
     () => volcanoes.filter((v) => v.status === "Normal").length,
@@ -191,7 +209,7 @@ export default function OpsMapMapbox({
   const resetToIndonesia = () => {
     const map = mapRef.current;
     if (!map) return;
-    map.fitBounds(INDONESIA_BOUNDS, { padding: 28, duration: 650 });
+    map.fitBounds(INDONESIA_BOUNDS, { padding: getBoundsPadding(28), duration: 650 });
   };
 
   const fitActivePoints = useCallback(() => {
@@ -206,15 +224,23 @@ export default function OpsMapMapbox({
     for (const p of pts) bounds.extend([p.lon, p.lat]);
     map.resize();
     map.fitBounds(bounds, {
-      padding: 64,
+      padding: getBoundsPadding(60),
       maxZoom: 10.8,
       duration: 600,
     });
-  }, [points, matchedKeys]);
+  }, [points, matchedKeys, getBoundsPadding]);
 
   useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
+
+  useEffect(() => {
+    onSelectVolcanoRef.current = onSelectVolcano;
+  }, [onSelectVolcano]);
+
+  useEffect(() => {
+    rightInsetRef.current = rightInsetPx;
+  }, [rightInsetPx]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current || !token) return;
@@ -299,7 +325,7 @@ export default function OpsMapMapbox({
                 <b style="color:#0F172A">G. ${esc(v.name)}</b>
                 <span style="background:${badgeColor};color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px">${esc(v.status)}</span>
               </div>
-              <div style="margin-top:3px;font-size:10.5px;color:#64748B">Klik untuk perbesar ke gunung</div>
+              <div style="margin-top:3px;font-size:10.5px;color:#2563A6;font-weight:600">Klik untuk pantau CCTV & VAR</div>
             </div>`
           )
           .addTo(map);
@@ -307,11 +333,15 @@ export default function OpsMapMapbox({
       el.addEventListener("mouseleave", () => popup?.remove());
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
+        popup?.remove();
+        const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
         map.easeTo({
           center: [v.lon, v.lat],
           zoom: Math.max(map.getZoom(), 9.2),
+          padding: { top: 0, bottom: 0, left: 0, right: isDesktop ? Math.max(rightInsetRef.current, 420) : 0 },
           duration: 600,
         });
+        onSelectVolcanoRef.current?.(v.code);
       });
 
       const marker = new mapboxgl.Marker({ element: el, anchor: "bottom" })
@@ -366,7 +396,7 @@ export default function OpsMapMapbox({
       map.resize();
       const firstLoad = !fittedRef.current;
       map.fitBounds(bounds, {
-        padding: focusKey ? 72 : 52,
+        padding: getBoundsPadding(focusKey ? 68 : 48),
         maxZoom: focusKey ? 10.8 : 10.5,
         duration: firstLoad ? 0 : 650,
       });
@@ -374,16 +404,18 @@ export default function OpsMapMapbox({
       lastFocusKeyRef.current = focusKey;
       if (firstLoad) setZoom(map.getZoom());
     }
-  }, [points, visibleVolcanoes, selectedKey, matchedKeys, zoom, focusKey]);
+  }, [points, visibleVolcanoes, selectedKey, matchedKeys, zoom, focusKey, getBoundsPadding]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selectedKey) return;
     const p = points.find((x) => x.itemKey === selectedKey);
     if (p) {
+      const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
       map.easeTo({
         center: [p.lon, p.lat],
         zoom: Math.max(map.getZoom(), 9.5),
+        padding: { top: 0, bottom: 0, left: 0, right: isDesktop ? Math.max(rightInsetRef.current, 420) : 0 },
         duration: 500,
       });
     }
@@ -406,8 +438,8 @@ export default function OpsMapMapbox({
         className="siaga-mapbox-map z-0 h-full w-full overflow-hidden rounded-[inherit]"
       />
 
-      {/* Kontrol kiri atas: Jenis peta + Fokus wilayah + Nasional */}
-      <div className="absolute top-3 left-13 z-20 flex flex-wrap items-center gap-1.5">
+      {/* Kontrol kiri atas: Jenis peta + Fokus wilayah + Nasional + Layar penuh (tidak tumpang tindih panel kanan) */}
+      <div className="absolute top-3 left-13 z-20 flex max-w-[calc(100%-96px)] flex-wrap items-center gap-1.5">
         <BasemapToggle mode={basemapMode} onChange={handleBasemapChange} />
         <button
           type="button"
@@ -429,20 +461,18 @@ export default function OpsMapMapbox({
             <span className="hidden sm:inline">Indonesia</span>
           </button>
         )}
+        {onToggleFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            title={isFullscreen ? "Keluar layar penuh (Esc)" : "Perbesar peta layar penuh"}
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white/95 px-2.5 text-xs font-semibold text-[#17365D] shadow-sm backdrop-blur-xs transition hover:border-[#2563A6] hover:bg-[#EAF3FA]"
+          >
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5 text-[#2563A6]" /> : <Maximize2 className="h-3.5 w-3.5 text-[#2563A6]" />}
+            <span className="hidden md:inline">{isFullscreen ? "Keluar" : "Layar penuh"}</span>
+          </button>
+        )}
       </div>
-
-      {/* Kontrol kanan atas: Layar penuh */}
-      {onToggleFullscreen && (
-        <button
-          type="button"
-          onClick={onToggleFullscreen}
-          title={isFullscreen ? "Keluar layar penuh (Esc)" : "Perbesar peta layar penuh"}
-          className="absolute top-3 right-3 z-20 inline-flex h-[34px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white/95 px-3 text-xs font-semibold text-[#17365D] shadow-sm backdrop-blur-xs transition hover:border-[#2563A6] hover:bg-[#EAF3FA]"
-        >
-          {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-          <span className="hidden sm:inline">{isFullscreen ? "Keluar" : "Layar penuh"}</span>
-        </button>
-      )}
 
       {tileNotice && (
         <div className="pointer-events-none absolute top-14 left-13 z-20 rounded-lg border border-amber-200 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-amber-800 shadow-xs">

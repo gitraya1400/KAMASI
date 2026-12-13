@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   BellRing,
   BookOpen,
+  Camera,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -26,9 +27,11 @@ import type { ScoreParams } from "@/lib/siagaops/score";
 import { STATUS_COLOR } from "@/lib/siagaops/status";
 import { KRB_ZONES } from "@/lib/siagaops/matrix";
 import { formatRadius } from "@/lib/siagaops/extractor";
-import { Chip, LateBar, SimChip, SourceChip, StageStepper, TierBadge } from "@/components/ui/bits";
+import { BrandIcon, Chip, HAZARD_BRAND_ICON, LateBar, SimChip, SourceChip, StageStepper, TierBadge, type BrandIconName } from "@/components/ui/bits";
 import { HAZARD_VISUAL, TIER_VISUAL, fmtDateTime, fmtDur, fmtNum, fmtTime, minutesBetween } from "@/components/ui/tokens";
 import { shortKabName } from "@/components/ui/roles";
+import { Lambang } from "@/components/admin/Lambang";
+import VolcanoCctvPanel from "@/components/peta/VolcanoCctvPanel";
 import type { LembarDetail } from "@/components/peta/types";
 
 type Aksi = "terima" | "tindak" | "selesai" | "kendala";
@@ -75,18 +78,25 @@ function Fold({
 function ElementRow({
   n,
   icon: Icon,
+  brandIcon,
   label,
   children,
 }: {
   n: number;
-  icon: typeof FileText;
+  icon?: typeof FileText;
+  brandIcon?: BrandIconName;
   label: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex gap-3">
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#17365D]" title={label}>
-        <Icon className="h-3.5 w-3.5" />
+      <div
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+          brandIcon ? "border border-[#E2E8F0] bg-[#F7F9FC]" : "bg-[#EAF3FA] text-[#17365D]"
+        }`}
+        title={label}
+      >
+        {brandIcon ? <BrandIcon name={brandIcon} size={20} /> : Icon ? <Icon className="h-3.5 w-3.5" /> : null}
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
@@ -172,19 +182,19 @@ export default function LembarDrawer({
     : item.stage === "T0"
       ? {
           aksi: "terima",
-          label: "Konfirmasi Diterima (T1)",
+          label: "Konfirmasi Diterima",
           hint: "Konfirmasi bahwa rekomendasi ini sudah diterima & dipahami oleh Pemda.",
         }
       : item.stage === "T1"
         ? {
             aksi: "tindak",
-            label: "Catat Tindak Lanjut (T2)",
+            label: "Catat Tindak Lanjut Awal",
             hint: "Isi penanggung jawab dan tindakan awal yang dijalankan di wilayah ini.",
           }
         : item.stage === "T2"
           ? {
               aksi: "selesai",
-              label: "Tandai Selesai (T3)",
+              label: "Tandai Penanganan Selesai",
               hint: "Catat ringkasan hasil akhir apabila tindak lanjut telah tuntas.",
             }
           : null;
@@ -197,9 +207,12 @@ export default function LembarDrawer({
   const thrS = params.thresholds.sedang * 100;
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-[500px] flex-col border-l border-[#E2E8F0] bg-[#F7F9FC] shadow-2xl no-print">
+    <aside
+      data-tour="active-drawer"
+      className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-[500px] flex-col border-l border-[#E2E8F0] bg-[#F7F9FC] shadow-2xl no-print"
+    >
       {/* Header Drawer */}
-      <div className="border-b border-[#E2E8F0] bg-white px-5 py-4" style={{ borderTop: `4px solid ${tv.color}` }}>
+      <div className="border-b border-[#E2E8F0] bg-white px-5 py-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -210,7 +223,10 @@ export default function LembarDrawer({
               {l?.isSimulation && <SimChip />}
             </div>
             <h2 className="mt-2 truncate text-xl font-bold tracking-tight text-[#17365D]">{item.kecName}</h2>
-            <p className="text-sm font-medium text-[#64748B]">{shortKabName(item.kabName)}</p>
+            <div className="mt-1 flex items-center gap-2">
+              <Lambang kode={item.kabCode} nama={item.kabName} size={22} />
+              <p className="truncate text-sm font-medium text-[#64748B]">{shortKabName(item.kabName)}</p>
+            </div>
           </div>
           <button
             type="button"
@@ -229,7 +245,7 @@ export default function LembarDrawer({
         <section className="rounded-xl border border-[#E2E8F0] bg-white p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
-              Progres Tindak Lanjut (T0–T3)
+              Progres Tindak Lanjut
             </h3>
             {item.overdue && (
               <span className="rounded-full bg-[#FEE2E2] px-2.5 py-0.5 text-[11px] font-bold text-[#B91C1C]">
@@ -246,13 +262,13 @@ export default function LembarDrawer({
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
               <span className="flex items-center gap-1.5 font-medium text-[#475569]">
                 <Clock className="h-3.5 w-3.5 text-[#64748B]" />
-                {done ? "Waktu respons hingga tindak lanjut" : "Batas waktu tindak lanjut (τ)"}
+                {done ? "Waktu respons hingga tindak lanjut" : "Batas waktu respons"}
               </span>
               <span
                 className="font-bold tabular-nums"
                 style={{ color: done ? "#0F8A5F" : item.overdue ? "#DC2626" : "#17365D" }}
               >
-                {done ? `T2 · ${fmtDur(minutesBetween(d?.t0, d?.t2))}` : `${fmtDur(item.minutesSinceT0)} / ${fmtDur(item.tauMenit)}`}
+                {done ? `Ditindaklanjuti · ${fmtDur(minutesBetween(d?.t0, d?.t2))}` : `${fmtDur(item.minutesSinceT0)} / ${fmtDur(item.tauMenit)}`}
               </span>
             </div>
             <LateBar L={item.L} done={done} className="h-2" />
@@ -294,13 +310,13 @@ export default function LembarDrawer({
             <div className="mt-3 space-y-1.5 rounded-lg border border-[#E2E8F0] bg-[#FAFBFD] px-3 py-2.5 text-xs text-[#334155]">
               {d.t2Note && (
                 <p>
-                  <span className="font-bold text-[#17365D]">Tindak lanjut (T2): </span>
+                  <span className="font-bold text-[#17365D]">Tindak lanjut awal: </span>
                   {d.t2Note}
                 </p>
               )}
               {d.t3Note && (
                 <p>
-                  <span className="font-bold text-[#0F8A5F]">Selesai (T3): </span>
+                  <span className="font-bold text-[#0F8A5F]">Penanganan selesai: </span>
                   {d.t3Note}
                 </p>
               )}
@@ -394,13 +410,13 @@ export default function LembarDrawer({
             ) : item.stage === "T3" ? (
               <div className="mt-3 flex items-center gap-2 rounded-lg bg-[#E8F6EF] px-3 py-2 text-xs font-semibold text-[#0F8A5F]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>Seluruh tahapan tindak lanjut (T0–T3) untuk wilayah ini telah selesai.</span>
+                <span>Seluruh tahapan (terbit, diterima, ditindaklanjuti, hingga selesai) telah tuntas.</span>
               </div>
             ) : null
           ) : (
             <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2 text-xs text-[#475569]">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563A6]" />
-              <span>Mode pemantauan ESDM — konfirmasi tahap T1–T3 dilakukan oleh Pemda wilayah terkait.</span>
+              <span>Mode pemantauan ESDM — konfirmasi penerimaan hingga penanganan selesai dilakukan oleh Pemda wilayah terkait.</span>
             </div>
           )}
         </section>
@@ -418,7 +434,7 @@ export default function LembarDrawer({
               </h3>
             </div>
 
-            <ElementRow n={1} icon={hz.icon} label="Bahaya">
+            <ElementRow n={1} brandIcon={HAZARD_BRAND_ICON[item.hazard] ?? "gunungApi"} label="Bahaya">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-bold text-[#0F172A]">
                   {l!.volcanoName ? `G. ${l!.volcanoName}` : hz.label}
@@ -476,6 +492,18 @@ export default function LembarDrawer({
                     <p className="mt-2 text-[11px] text-[#64748B]">Acuan matriks: {detail.matrix.source}</p>
                   )}
                 </Fold>
+
+                {l?.hazardType === "VOLCANO" && l.volcanoCode && (
+                  <Fold
+                    title="Pantauan CCTV & Visual Gunung Api"
+                    subtitle="Feed visual resmi MAGMA Indonesia, PVMBG"
+                    icon={Camera}
+                    defaultOpen={false}
+                    accent="#17365D"
+                  >
+                    <VolcanoCctvPanel volcanoCode={l.volcanoCode} compact />
+                  </Fold>
+                )}
 
                 {detail.usulanB.length > 0 && (
                   <Fold

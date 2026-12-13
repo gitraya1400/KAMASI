@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Flame, Printer, X } from "lucide-react";
 import { STATUS_COLOR } from "@/lib/siagaops/status";
 import { KRB_ZONES } from "@/lib/siagaops/matrix";
+import { BrandIcon, HAZARD_BRAND_ICON } from "@/components/ui/bits";
 import { HAZARD_VISUAL, STAGES, STAGE_INDEX, TIER_VISUAL, fmtDateTime, fmtDur } from "@/components/ui/tokens";
 import { shortKabName } from "@/components/ui/roles";
 import type { LembarDetail } from "@/components/peta/types";
@@ -61,9 +62,14 @@ export default function RingkasanModal({ detail, onClose }: { detail: LembarDeta
 
         {/* Bahaya + waktu + sumber */}
         <section className="mt-4 grid grid-cols-3 gap-3">
-          <div className="rounded-xl p-3 text-white" style={{ backgroundColor: statusColor }}>
-            <div className="text-[11px] font-bold uppercase opacity-90">{hz.label}</div>
-            <div className="text-2xl font-extrabold">{l.status ?? l.statusLabel}</div>
+          <div className="flex items-center gap-3 rounded-xl p-3 text-white" style={{ backgroundColor: statusColor }}>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/95 p-1">
+              <BrandIcon name={HAZARD_BRAND_ICON[l.hazardType] ?? "gunungApi"} size={32} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold uppercase opacity-90">{hz.label}</div>
+              <div className="text-2xl font-extrabold">{l.status ?? l.statusLabel}</div>
+            </div>
           </div>
           <div className="rounded-xl border border-[#E6E4DF] p-3">
             <div className="text-[11px] font-bold uppercase text-[#71717A]">Terbit (T0)</div>

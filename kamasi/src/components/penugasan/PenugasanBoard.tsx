@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { usePipelineStream } from "@/hooks/usePipelineStream";
+import { subscribeCopilotUiEvent } from "@/lib/copilot/sandboxStore";
 import { Lambang } from "@/components/admin/Lambang";
 import { BrandIcon, WhatsAppIcon, type BrandIconName } from "@/components/ui/bits";
 import { fmtDur } from "@/components/ui/tokens";
@@ -357,6 +358,24 @@ export default function PenugasanBoard() {
     },
   });
 
+  useEffect(() => {
+    return subscribeCopilotUiEvent((evt) => {
+      if (evt.type === "penugasan:refresh") {
+        void load();
+      } else if (evt.type === "penugasan:open-tugas") {
+        setMainTab("tugas");
+        setDetailId(evt.tugasId);
+      } else if (evt.type === "penugasan:open-wa") {
+        setWaMsg({ name: evt.relawanName, msg: evt.msg });
+      } else if (evt.type === "penugasan:close-modals") {
+        setDetailId(null);
+        setCreating(null);
+        setWaMsg(null);
+        setSelectedOfficerId(null);
+      }
+    });
+  }, [load]);
+
   const kecOptions = useMemo(() => {
     if (!data) return [];
     const map = new Map<string, string>();
@@ -566,6 +585,7 @@ export default function PenugasanBoard() {
           <div className="pb-2">
             <button
               type="button"
+              data-tour="penugasan-buat-tugas"
               onClick={() => setCreating({})}
               className="inline-flex items-center gap-2 rounded-xl bg-[#2563A6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#17365D]"
             >
@@ -578,7 +598,7 @@ export default function PenugasanBoard() {
 
       {/* TAB 1: PAPAN KANBAN TUGAS */}
       {mainTab === "tugas" && (
-        <section className="space-y-4">
+        <section data-tour="penugasan-kanban" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-[230px]">

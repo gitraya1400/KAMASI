@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, BarChart3, ClipboardCheck, Loader2, RefreshCw } from "lucide-react";
 import { usePipelineStream } from "@/hooks/usePipelineStream";
+import { subscribeCopilotUiEvent } from "@/lib/copilot/sandboxStore";
 import { PolaJaring } from "@/components/ui/PolaJaring";
 import { fmtTime } from "@/components/ui/tokens";
 import WaktuPanel from "@/components/dasbor/WaktuPanel";
@@ -52,6 +53,16 @@ export default function DasborView({ initialTab = "waktu" }: { initialTab?: Tab 
       if (["konfirmasi_updated", "lembar_created", "laporan_updated", "new_alert"].includes(evt.type)) void load();
     },
   });
+
+  useEffect(() => {
+    return subscribeCopilotUiEvent((evt) => {
+      if (evt.type === "dasbor:refresh") {
+        void load();
+      } else if (evt.type === "dasbor:set-tab") {
+        setTab(evt.tab);
+      }
+    });
+  }, [load]);
 
   const selectTab = (t: Tab) => {
     setTab(t);
@@ -146,6 +157,7 @@ export default function DasborView({ initialTab = "waktu" }: { initialTab?: Tab 
                 <button
                   key={t.id}
                   type="button"
+                  data-tour={`dasbor-tab-${t.id}`}
                   onClick={() => selectTab(t.id)}
                   className={`relative flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm transition ${
                     active

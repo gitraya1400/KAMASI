@@ -56,7 +56,10 @@ export default function WaModal({ msg, relawanName, onClose }: { msg: WaMessage;
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="my-auto w-full max-w-[560px] overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+      <div
+        data-tour="active-drawer"
+        className="my-auto w-full max-w-[560px] overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white"
+      >
         <header className="flex items-center gap-3 px-5 py-3.5 text-white" style={{ backgroundColor: "#075E54" }}>
           <WhatsAppIcon className="h-5 w-5" />
           <h2 className="flex-1 text-base font-semibold">Pesan WhatsApp untuk {relawanName}</h2>

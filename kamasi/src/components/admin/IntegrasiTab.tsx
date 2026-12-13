@@ -16,8 +16,6 @@ import {
   Loader2,
   Map as MapIcon,
   MapPinned,
-  Megaphone,
-  Mountain,
   PauseCircle,
   ScrollText,
   Database,
@@ -25,6 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { PipelineTelemetry } from "@/lib/pipeline/geoBatch";
+import { BrandIcon, type BrandIconName } from "@/components/ui/bits";
 import { IlustrasiDatabase } from "@/components/admin/ilustrasi";
 import { GagalMuat } from "@/components/admin/KeadaanMaskot";
 import { Maskot } from "@/components/ui/Maskot";
@@ -34,13 +33,21 @@ import { Lencana, type Nada } from "@/components/admin/formAdmin";
 /*  Definisi sumber, keluaran, dan label                               */
 /* ------------------------------------------------------------------ */
 
-type Sumber = { id: string; nama: string; ikon: LucideIcon; tiap: string; durasi: number; lokal?: boolean };
+type Sumber = {
+  id: string;
+  nama: string;
+  ikon?: LucideIcon;
+  brandIcon?: BrandIconName;
+  tiap: string;
+  durasi: number;
+  lokal?: boolean;
+};
 
 /* Interval mengikuti penjadwal di lib/pipeline/jobs.ts; titik bergerak lebih cepat untuk sumber yang lebih sering diambil */
 const SUMBER: Sumber[] = [
-  { id: "cap_poll", nama: "Peringatan resmi CAP", ikon: Megaphone, tiap: "Diambil tiap 1 menit", durasi: 0.9 },
+  { id: "cap_poll", nama: "Peringatan resmi CAP", brandIcon: "shieldGunung", tiap: "Diambil tiap 1 menit", durasi: 0.9 },
   { id: "ingest_latest", nama: "Letusan, gempa, gerakan tanah", ikon: Activity, tiap: "Diambil tiap 5 menit", durasi: 1.3 },
-  { id: "ingest_status", nama: "Status gunung api", ikon: Mountain, tiap: "Diambil tiap 15 menit", durasi: 1.8 },
+  { id: "ingest_status", nama: "Status gunung api", brandIcon: "gunungApi", tiap: "Diambil tiap 15 menit", durasi: 1.8 },
   { id: "ingest_var_ref", nama: "Laporan aktivitas dan rilis pers", ikon: ScrollText, tiap: "Diambil tiap 1 jam", durasi: 2.4 },
   { id: "gazetir", nama: "Batas wilayah BPS", ikon: MapPinned, tiap: "Dimuat sekali saat pemasangan", durasi: 0, lokal: true },
 ];
@@ -195,7 +202,11 @@ function NodeSumber({ s, k, waktu, pesan }: { s: Sumber; k: Kondisi; waktu: stri
   return (
     <div className="flex h-19 items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-3" title={pesan ? `${s.tiap}\n${pesan}` : s.tiap}>
       <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#EAF3FA] text-[#2563A6]">
-        <Ikon className="size-5" strokeWidth={1.8} />
+        {s.brandIcon ? (
+          <BrandIcon name={s.brandIcon} size={28} />
+        ) : Ikon ? (
+          <Ikon className="size-5" strokeWidth={1.8} />
+        ) : null}
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold text-[#17365D]">{s.nama}</p>

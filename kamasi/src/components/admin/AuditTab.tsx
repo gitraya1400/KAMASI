@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Download, History, ListFilter, Loader2, Lock, Search, Users, X } from "lucide-react";
 import type { OpsRole } from "@/components/auth/AuthContext";
+import { subscribeCopilotUiEvent } from "@/lib/copilot/sandboxStore";
 import { Combobox, type ComboboxOption } from "@/components/admin/easyui/Combobox";
 import { TidakDitemukan } from "@/components/admin/KeadaanMaskot";
 import { Galat, LencanaPeran, btnOutline, inputCls, visualPeranAdmin } from "@/components/admin/formAdmin";
@@ -26,9 +27,12 @@ const AKSI: Record<string, string> = {
   LEMBAR_TERBIT: "Lembar terbit",
   SIMULASI_LEMBAR: "Lembar simulasi",
   VERIFIKASI_TEKNIS: "Verifikasi teknis",
+  VERIFIKASI_KEBUTUHAN: "Verifikasi kebutuhan",
   KONFIRMASI_T1: "Diterima",
   KONFIRMASI_T2: "Diteruskan",
   KONFIRMASI_T3: "Ditindaklanjuti",
+  KENDALA_DILAPORKAN: "Kendala dilaporkan",
+  AKSI_SANDBOX_DICEGAT: "Aksi simulasi (cache)",
   ESKALASI_OTOMATIS: "Eskalasi otomatis",
   PENGINGAT_OTOMATIS: "Pengingat otomatis",
   PESAN_WA_DIBUAT: "Pesan WA dibuat",
@@ -158,6 +162,12 @@ export default function AuditTab() {
     return () => clearTimeout(t);
   }, [load]);
 
+  useEffect(() => {
+    return subscribeCopilotUiEvent((evt) => {
+      if (evt.type === "admin:refresh") void load(null);
+    });
+  }, [load]);
+
   const aksiOptions = useMemo<ComboboxOption[]>(
     () => [
       { value: "", label: "Semua aksi", short: "Aksi", icon: <ListFilter className="size-4 text-[#64748B]" /> },
@@ -175,7 +185,7 @@ export default function AuditTab() {
   const adaSaringan = !!(q.trim() || action || role);
 
   return (
-    <div className="space-y-4">
+    <div data-tour="admin-audit-section" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-xl bg-[#EAF3FA] text-[#2563A6]">

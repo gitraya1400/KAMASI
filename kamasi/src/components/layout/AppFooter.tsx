@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 export default function AppFooter() {
   const pathname = usePathname();
-  if (pathname === "/masuk") return null;
+  if (pathname === "/masuk" || pathname === "/peta") return null;
 
   return (
     <footer className="border-t border-[#E6E4DF] bg-white py-4 text-xs text-[#64646E] no-print">

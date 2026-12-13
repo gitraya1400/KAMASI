@@ -14,9 +14,12 @@ import {
   Lock,
   Mail,
   MapPin,
-  Shield,
+  Play,
+  Sparkles,
 } from "lucide-react";
 import { useOpsAuth, type OpsRole, type OpsUser } from "@/components/auth/AuthContext";
+import { useCopilot } from "@/components/copilot/CopilotContext";
+import { Maskot } from "@/components/ui/Maskot";
 import { ROLE_VISUAL, shortKabName } from "@/components/ui/roles";
 import { PolaJaring } from "@/components/ui/PolaJaring";
 
@@ -84,6 +87,7 @@ export default function LoginPanel({
 }) {
   const router = useRouter();
   const { refreshAuth } = useOpsAuth();
+  const copilot = useCopilot();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -240,33 +244,12 @@ export default function LoginPanel({
       </div>
 
       {/* Right Side: Sharp Architectural Formal Login Container (sesuai siaga-ops-login.figcraft) */}
-      <div className="relative z-10 flex flex-1 flex-col justify-between px-4 py-6 sm:px-8 lg:min-h-screen lg:px-10 xl:px-14">
-        <section className="my-auto mx-auto w-full max-w-[608px] overflow-hidden rounded-none border border-[#DCE3EC] bg-white shadow-[0_14px_36px_rgba(23,54,93,0.08)]">
-          {/* Top Dual-Tone Institutional Accent Bar (Terracotta PVMBG + Official Navy) */}
-          <div className="flex h-1 w-full" aria-hidden="true">
-            <div className="w-[29%] bg-[#D45D18]" />
-            <div className="flex-1 bg-[#17365D]" />
-          </div>
-
+      <div className="relative z-10 flex flex-1 flex-col justify-center px-4 py-6 sm:px-8 lg:min-h-screen lg:px-10 xl:px-14">
+        <section className="mx-auto w-full max-w-[608px] overflow-hidden rounded-none border border-[#DCE3EC] bg-white shadow-[0_14px_36px_rgba(23,54,93,0.08)]">
           {/* Main Card Body */}
           <div className="px-6 py-7 sm:px-11 sm:py-9">
-            {/* Institutional Eyebrow Row */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#16A34A]" aria-hidden="true" />
-                <span className="text-[10.5px] font-bold tracking-[0.14em] text-[#17365D] uppercase">
-                  Portal Operasional · PVMBG
-                </span>
-              </div>
-              <span className="shrink-0 rounded-none border border-[#D4E3F3] bg-[#EFF5FB] px-2 py-0.5 text-[10px] font-bold tracking-[0.08em] text-[#17365D]">
-                MAGMA v2
-              </span>
-            </div>
-
-            <div className="mt-3.5 border-b border-[#EEF2F6]" />
-
             {/* Editorial Greeting Header */}
-            <div className="mt-3.5">
+            <div>
               <h1 className="text-[28px] font-bold tracking-[-0.02em] text-[#141824] sm:text-[30px]">
                 Selamat datang
               </h1>
@@ -277,7 +260,7 @@ export default function LoginPanel({
 
             {/* Deep-link redirect notice */}
             {nextTitle && (
-              <div className="mt-4 flex items-center gap-2 rounded-none border-l-[3px] border-[#2563A6] bg-[#EFF5FB] px-3.5 py-2.5 text-xs font-medium text-[#17365D]">
+              <div className="mt-4 flex items-center gap-2 rounded-none border border-[#D4E3F3] bg-[#EFF5FB] px-3.5 py-2.5 text-xs font-medium text-[#17365D]">
                 <ArrowRight className="h-4 w-4 shrink-0 text-[#2563A6]" />
                 <span>
                   Lanjut ke <strong>{nextTitle}</strong> setelah masuk.
@@ -289,7 +272,7 @@ export default function LoginPanel({
             {error && (
               <div
                 role="alert"
-                className="mt-4 flex items-start gap-2 rounded-none border border-rose-200 border-l-[3px] border-l-rose-600 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+                className="mt-4 flex items-start gap-2 rounded-none border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                 <span>{error}</span>
@@ -309,7 +292,7 @@ export default function LoginPanel({
                 <div
                   className={`relative mt-1.5 flex h-[46px] items-center rounded-none border bg-[#F8FAFC] transition-colors ${
                     focusedField === "email"
-                      ? "border-[#CBD5E1] border-l-[3px] border-l-[#D45D18]"
+                      ? "border-[#17365D] bg-white"
                       : "border-[#E2E8F0] hover:border-[#CBD5E1]"
                   }`}
                 >
@@ -339,7 +322,7 @@ export default function LoginPanel({
                 <div
                   className={`relative mt-1.5 flex h-[46px] items-center rounded-none border bg-[#F8FAFC] transition-colors ${
                     focusedField === "password"
-                      ? "border-[#CBD5E1] border-l-[3px] border-l-[#D45D18]"
+                      ? "border-[#17365D] bg-white"
                       : "border-[#E2E8F0] hover:border-[#CBD5E1]"
                   }`}
                 >
@@ -548,23 +531,52 @@ export default function LoginPanel({
                 )}
               </div>
             )}
-          </div>
 
-          {/* Card Bottom Institutional Security Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3 text-[10.5px] sm:px-11">
-            <div className="flex items-center gap-1.5 font-medium text-[#64748B]">
-              <Shield className="h-3.5 w-3.5 shrink-0 text-[#0F8A5F]" />
-              <span>Akses terbatas petugas resmi · Audit log aktif</span>
-            </div>
-            <span className="font-semibold text-[#475569]">Nasional · 34 Provinsi</span>
+            {/* Peluncur Tur Simulasi Co-Pilot (4 Peran · Cache Only · 0 Ubah DB) */}
+            {demoEnabled && (
+              <div className="mt-5 border border-[#D4E3F3] bg-[#F7FAFE] p-3.5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-10 shrink-0 items-end justify-center border border-[#D4E3F3] bg-white p-0.5">
+                    <Maskot nama="esdm" tinggi={36} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-bold tracking-wide text-[#17365D] uppercase">
+                        Tur Simulasi Co-Pilot
+                      </span>
+                      <span className="bg-[#EAF3FA] px-1.5 py-0.5 text-[9.5px] font-bold text-[#2563A6]">
+                        0 ubah DB
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-snug text-[#64748B]">
+                      Maskot memandu penuh alur ESDM → Pemda → Relawan → Admin hanya di cache layar.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId !== null || copilot.busy}
+                    onClick={() => void copilot.startTour({ autoPlay: false })}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 bg-[#17365D] px-3 py-2 text-[11.5px] font-bold text-white transition hover:bg-[#1E4575] disabled:opacity-60"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Mulai Panduan</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId !== null || copilot.busy}
+                    onClick={() => void copilot.startTour({ autoPlay: true })}
+                    className="inline-flex items-center justify-center gap-1.5 border border-[#D45D18] bg-white px-3 py-2 text-[11.5px] font-bold text-[#B84E12] transition hover:bg-[#FFF7ED] disabled:opacity-60"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>Auto-Demo</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
-
-        {/* Subtle Bottom Attribution Bar */}
-        <footer className="pt-4 text-center text-[11px] text-[#8E8E98]">
-          <span className="font-semibold text-[#52525B]">SIAGA OPS</span> · Sumber data:{" "}
-          <span className="text-[#52525B]">MAGMA Indonesia, PVMBG</span> · Bukan kanal peringatan resmi
-        </footer>
       </div>
     </div>
   );

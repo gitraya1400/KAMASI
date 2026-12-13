@@ -3,9 +3,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, ClipboardList, Flame, LogOut, Map, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, ClipboardList, Flame, LogOut, Map, Sparkles, Users, type LucideIcon } from "lucide-react";
 import { usePipelineStream } from "@/hooks/usePipelineStream";
 import { useOpsAuth, type OpsRole } from "@/components/auth/AuthContext";
+import { useCopilot } from "@/components/copilot/CopilotContext";
 import { ROLE_VISUAL, shortKabName } from "@/components/ui/roles";
 import { MenuAdmin } from "@/components/admin/menuAdmin";
 
@@ -27,6 +28,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useOpsAuth();
+  const copilot = useCopilot();
   const onLogin = pathname === "/masuk";
   const { status } = usePipelineStream({ enabled: !onLogin && !!user });
 
@@ -50,7 +52,11 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md no-print">
+    <header
+      className={`sticky z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md no-print ${
+        copilot.active ? "top-[34px]" : "top-0"
+      }`}
+    >
       <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <Link href={user ? user.home : "/masuk"} className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#17365D] text-white">
@@ -74,10 +80,12 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                    active ? "text-white" : "text-[#334155] hover:bg-[#EAF3FA] hover:text-[#17365D]"
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[14px] font-semibold transition-colors ${
+                    active
+                      ? "bg-[#17365D] text-white hover:bg-[#1E4575]"
+                      : "text-[#334155] hover:bg-[#EAF3FA] hover:text-[#17365D]"
                   }`}
-                  style={active && rv ? { backgroundColor: rv.color } : undefined}
                 >
                   <Icon className="h-4 w-4" />
                   <span className="hidden sm:inline">{item.label}</span>
@@ -89,6 +97,18 @@ export default function Navbar() {
 
         {user && rv ? (
           <div className="flex items-center gap-2">
+            {!copilot.active && (
+              <button
+                type="button"
+                disabled={copilot.busy}
+                onClick={() => void copilot.startTour()}
+                title="Jalankan simulasi alur lengkap 4 peran dengan Maskot Co-Pilot (tanpa mengubah database)"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D45D18]/35 bg-[#FFF7ED] px-2.5 py-2 text-xs font-bold text-[#9A3B0E] transition hover:border-[#D45D18] hover:bg-[#FFEDD5] disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#D45D18]" />
+                <span className="hidden lg:inline">Tur Co-Pilot</span>
+              </button>
+            )}
             <span
               title={status === "connected" ? "Data tersambung" : status === "connecting" ? "Menyambung" : "Terputus"}
               className={`h-2.5 w-2.5 rounded-full ${

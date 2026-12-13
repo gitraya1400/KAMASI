@@ -189,6 +189,14 @@ export async function requireApi(req: Request | null, roles?: OpsRole[]): Promis
   if (req && req.method !== "GET" && req.method !== "HEAD" && !checkSameOrigin(req)) {
     return { response: NextResponse.json({ error: "Origin permintaan tidak sah." }, { status: 403 }) };
   }
+  if (req && req.method !== "GET" && req.method !== "HEAD" && req.headers.get("x-siaga-sandbox") === "1") {
+    return {
+      response: NextResponse.json(
+        { error: "Mode simulasi Co-Pilot aktif: penulisan ke database dinonaktifkan." },
+        { status: 409 }
+      ),
+    };
+  }
   const session = await getOpsSession();
   if (!session) {
     return { response: NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 }) };
