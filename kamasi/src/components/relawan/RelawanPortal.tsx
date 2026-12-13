@@ -126,7 +126,7 @@ function LaporanCard({ r, nowMs }: { r: LaporanSaya; nowMs: number }) {
       <div className="mt-auto space-y-1.5 pt-3">
         <LaneRow icon={Mountain} label="Pemeriksaan Teknis (ESDM)" status={r.teknis} />
         <LaneRow icon={Landmark} label="Pemeriksaan Kebutuhan (Pemda)" status={r.kebutuhan} />
-        {r.catatan && <p className="px-1 pt-0.5 text-xs font-normal italic text-[#64748B]">“{r.catatan}”</p>}
+        {r.catatan && <p className="px-1 pt-0.5 text-xs font-normal italic text-[#64748B]">*{r.catatan}</p>}
       </div>
     </article>
   );
