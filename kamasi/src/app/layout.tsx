@@ -1,16 +1,18 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import { CopilotProvider } from "@/components/copilot/CopilotContext";
 import CopilotOverlay from "@/components/copilot/CopilotOverlay";
+import RouteTransitionLoader from "@/components/ui/RouteTransitionLoader";
 import Navbar from "@/components/layout/Navbar";
 import AppFooter from "@/components/layout/AppFooter";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const geistMono = Geist_Mono({
@@ -36,6 +38,9 @@ export default function RootLayout({
       >
         <AuthProvider>
           <CopilotProvider>
+            <Suspense fallback={null}>
+              <RouteTransitionLoader />
+            </Suspense>
             <CopilotOverlay />
             <Navbar />
             <main className="flex-1">{children}</main>

@@ -333,6 +333,34 @@ body {
   animation: siaga-volc-smoke-rise 1.15s ease-out 0.45s infinite;
 }
 
+/* Animasi loading progress bar kepala tarsius KOMPAK */
+@keyframes kompak-tarsius-bob {
+  0%,
+  100% {
+    transform: translate(-50%, -52%) rotate(-3deg);
+  }
+  50% {
+    transform: translate(-50%, -62%) rotate(3.5deg);
+  }
+}
+
+@keyframes kompak-bar-sheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.kompak-tarsius-head {
+  animation: kompak-tarsius-bob 0.95s ease-in-out infinite;
+}
+
+.kompak-bar-sheen {
+  animation: kompak-bar-sheen 1.6s ease-in-out infinite;
+}
+
 /* Auto-demo Co-Pilot: interlude, sorotan, petunjuk */
 @keyframes copilot-muncul {
   from {
@@ -406,7 +434,9 @@ body {
   .siaga-volc-plume-fast,
   .siaga-volc-lava,
   .siaga-volc-spark,
-  .siaga-volc-spark-2 {
+  .siaga-volc-spark-2,
+  .kompak-tarsius-head,
+  .kompak-bar-sheen {
     animation: none;
   }
 }

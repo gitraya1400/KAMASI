@@ -193,19 +193,21 @@ export default function LoginPanel({
               alt="Aktivitas gunung api Indonesia"
               className="h-full w-full object-cover object-[48%_30%] opacity-60 brightness-[1.08] contrast-[0.96] saturate-[0.78] sepia-[0.24]"
             />
-            <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/50 via-black/15 to-transparent" />
-            <div className="absolute top-6 left-7 flex items-center gap-3 rounded-xl bg-white/92 px-3.5 py-2 shadow-md backdrop-blur-md">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/logo-kompak.png?v=2"
-                alt="Logo KOMPAK"
-                className="h-9 w-auto shrink-0 object-contain"
-              />
-              <div className="leading-tight">
-                <div className="text-sm font-extrabold tracking-wide text-[#17365D]">KOMPAK</div>
-                <div className="max-w-[235px] text-[10px] font-medium leading-snug text-[#475569]">
-                  Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0F172A]/35 via-[#0F172A]/30 to-[#0F172A]/45" />
+            <div className="absolute inset-y-0 left-0 flex w-[76%] items-center justify-center px-6">
+              <div className="flex max-w-[440px] -translate-y-12 flex-col items-center text-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/logo-kompak.png?v=2"
+                  alt="Logo KOMPAK"
+                  className="h-32 w-auto shrink-0 object-contain drop-shadow-[0_0_18px_rgba(255,255,255,0.95)] xl:h-40"
+                />
+                <div className="mt-5 text-5xl font-extrabold tracking-[0.12em] text-white [text-shadow:0_4px_22px_rgba(15,23,42,0.85)] xl:text-6xl">
+                  KOMPAK
                 </div>
+                <p className="mt-3 max-w-[400px] text-base font-extrabold leading-snug text-white [text-shadow:0_2px_14px_rgba(15,23,42,0.85)] xl:text-lg">
+                  Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan
+                </p>
               </div>
             </div>
           </div>
@@ -226,15 +228,21 @@ export default function LoginPanel({
           alt="Aktivitas gunung api Indonesia"
           className="h-full w-full object-cover object-[50%_26%] opacity-60 brightness-[1.08] contrast-[0.96] saturate-[0.78] sepia-[0.24]"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/15 to-transparent" />
-        <div className="absolute top-4 left-4 flex items-center gap-2.5 rounded-xl bg-white/92 px-3 py-1.5 shadow-md backdrop-blur-md">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo-kompak.png?v=2" alt="Logo KOMPAK" className="h-8 w-auto shrink-0 object-contain" />
-          <div className="leading-tight">
-            <div className="text-sm font-extrabold tracking-wide text-[#17365D]">KOMPAK</div>
-            <div className="max-w-[210px] text-[9.5px] font-medium leading-snug text-[#475569]">
-              Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0F172A]/35 via-[#0F172A]/30 to-[#0F172A]/45" />
+        <div className="absolute inset-0 flex items-center justify-center px-5 pb-6">
+          <div className="flex max-w-[360px] -translate-y-2 flex-col items-center text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logo-kompak.png?v=2"
+              alt="Logo KOMPAK"
+              className="h-18 w-auto shrink-0 object-contain drop-shadow-[0_0_14px_rgba(255,255,255,0.95)] sm:h-20"
+            />
+            <div className="mt-2 text-3xl font-extrabold tracking-[0.12em] text-white [text-shadow:0_3px_16px_rgba(15,23,42,0.85)] sm:text-4xl">
+              KOMPAK
             </div>
+            <p className="mt-1 text-xs font-extrabold leading-snug text-white [text-shadow:0_2px_12px_rgba(15,23,42,0.85)] sm:text-sm">
+              Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan
+            </p>
           </div>
         </div>
         <svg

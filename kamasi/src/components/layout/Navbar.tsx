@@ -120,7 +120,7 @@ export default function Navbar() {
                 disabled={copilot.busy}
                 onClick={() => void copilot.startTour()}
                 title="Putar auto-demo alur 4 peran tanpa mengubah database"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#17365D]/25 bg-[#EAF3FA] px-2.5 py-2 text-xs font-bold text-[#17365D] transition hover:border-[#17365D] hover:bg-[#DCECF8] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#17365D]/25 bg-[#EAF3FA] px-2.5 py-2 text-xs font-bold text-[#17365D] transition hover:border-[#17365D] hover:bg-[#DCECF8] disabled:opacity-50"
               >
                 <Play className="h-3.5 w-3.5 text-[#2563A6]" />
                 <span className="hidden lg:inline">Auto-Demo</span>
