@@ -158,9 +158,7 @@ export default function QueueList({
               className={`group flex w-full items-stretch overflow-hidden rounded-xl border text-left transition ${
                 selected
                   ? "border-[#17365D] bg-[#F8FBFF] ring-2 ring-[#17365D]/15"
-                  : it.overdue
-                    ? "border-[#FECACA] bg-white hover:border-[#F87171] hover:shadow-xs"
-                    : "border-[#E2E8F0] bg-white hover:border-[#94A3B8] hover:shadow-xs"
+                  : "border-[#E2E8F0] bg-white hover:border-[#94A3B8] hover:bg-[#FAFBFD]"
               }`}
             >
               <span className="w-1 shrink-0" style={{ backgroundColor: tv.color }} />
@@ -215,18 +213,18 @@ export default function QueueList({
                   </div>
                 </div>
 
-                {/* Baris 2: Tahap saat ini + visual progres */}
+                {/* Baris 2: Tahap saat ini + stepper ringkas (bar waktu tipis hanya jika belum T2) */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span
                       className="font-semibold"
-                      style={{ color: finished ? "#0F8A5F" : it.overdue ? "#B91C1C" : "#475569" }}
+                      style={{ color: finished ? "#0F8A5F" : it.overdue ? "#B91C1C" : "#64748B" }}
                     >
-                      Tahap: {stageLabel(it.stage)}
+                      {stageLabel(it.stage)}
                     </span>
                     <StageStepper stage={it.stage} overdue={it.overdue} size="sm" />
                   </div>
-                  <LateBar L={it.L} done={done} className="h-1.5" />
+                  {!done && <LateBar L={it.L} done={false} className="h-1" />}
                 </div>
 
                 {/* Baris 3: Penanda tambahan berlabel jelas */}
