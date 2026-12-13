@@ -638,7 +638,9 @@ async function seedWilayahPaparan(tx: DbExecutor): Promise<void> {
 export async function resetDemoScenario(db: KamasiDb): Promise<void> {
   await db.withTransaction(async (tx) => {
     await tx.execute("SELECT pg_advisory_xact_lock(72617370)");
-    const SEED_LEMBAR = "(is_simulation = TRUE OR id IN ('lmb-mar-01', 'lmb-ker-01', 'lmb-gm-01'))";
+    await seedOpsUsers(tx);
+    const SEED_LEMBAR =
+      "(is_simulation = TRUE OR id IN ('lmb-mar-01', 'lmb-ker-01', 'lmb-gm-01', 'lmb-mer-01', 'lmb-smr-01', 'lmb-lew-01', 'lmb-awu-01', 'lmb-gml-01'))";
     // Tugas dan laporan yang dibuat saat demo di atas lembar seed ikut dibersihkan (FK lembar akan SET NULL)
     const ON_SEED = `lembar_id IN (SELECT id FROM lembar_rekomendasi WHERE ${SEED_LEMBAR})`;
     await tx.execute(`DELETE FROM tugas_relawan WHERE is_simulation = TRUE OR ${ON_SEED}`);
@@ -669,6 +671,21 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
     { id: "ktk-pdg-01", kab: "1371", kabName: "KOTA PADANG", kec: "1371110", kecName: "Koto Tangah", jabatan: "Pusdalops BPBD Kota Padang", instansi: "BPBD Kota Padang [SIMULASI]", user: "usr-pemda-td", level: 1, esc: "ktk-prov-01", hazards: ["GROUNDMOVE", "QUAKE"] },
     { id: "ktk-solok-01", kab: "1303", kabName: "KABUPATEN SOLOK", kec: "1303080", kecName: "Gunung Talang", jabatan: "Pusdalops BPBD Kab. Solok", instansi: "BPBD Kabupaten Solok [SIMULASI]", user: "usr-pemda-td", level: 1, esc: "ktk-prov-01", hazards: ["VOLCANO", "GROUNDMOVE"] },
     { id: "ktk-solsel-01", kab: "1310", kabName: "KABUPATEN SOLOK SELATAN", kec: "1310010", kecName: "Sangir", jabatan: "Pusdalops BPBD Kab. Solok Selatan", instansi: "BPBD Kabupaten Solok Selatan [SIMULASI]", user: "usr-pemda-td", level: 1, esc: "ktk-prov-01", hazards: ["VOLCANO", "GROUNDMOVE"] },
+    // Kontak demo nasional (DIY, Jawa Tengah, Jawa Timur, NTT, Sulawesi Utara, Maluku Utara)
+    { id: "ktk-prov-34", kab: "34", kabName: "PROVINSI DAERAH ISTIMEWA YOGYAKARTA", kec: null, kecName: null, jabatan: "Pusdalops BPBD DIY (eskalasi)", instansi: "BPBD Daerah Istimewa Yogyakarta [SIMULASI]", user: null, level: 2, esc: null, hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-prov-33", kab: "33", kabName: "PROVINSI JAWA TENGAH", kec: null, kecName: null, jabatan: "Pusdalops BPBD Jawa Tengah (eskalasi)", instansi: "BPBD Provinsi Jawa Tengah [SIMULASI]", user: null, level: 2, esc: null, hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-prov-35", kab: "35", kabName: "PROVINSI JAWA TIMUR", kec: null, kecName: null, jabatan: "Pusdalops BPBD Jawa Timur (eskalasi)", instansi: "BPBD Provinsi Jawa Timur [SIMULASI]", user: null, level: 2, esc: null, hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-prov-53", kab: "53", kabName: "PROVINSI NUSA TENGGARA TIMUR", kec: null, kecName: null, jabatan: "Pusdalops BPBD NTT (eskalasi)", instansi: "BPBD Provinsi NTT [SIMULASI]", user: null, level: 2, esc: null, hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-prov-71", kab: "71", kabName: "PROVINSI SULAWESI UTARA", kec: null, kecName: null, jabatan: "Pusdalops BPBD Sulawesi Utara (eskalasi)", instansi: "BPBD Provinsi Sulawesi Utara [SIMULASI]", user: null, level: 2, esc: null, hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-prov-82", kab: "82", kabName: "PROVINSI MALUKU UTARA", kec: null, kecName: null, jabatan: "Pusdalops BPBD Maluku Utara (eskalasi)", instansi: "BPBD Provinsi Maluku Utara [SIMULASI]", user: null, level: 2, esc: null, hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-sleman-01", kab: "3404", kabName: "KABUPATEN SLEMAN", kec: null, kecName: null, jabatan: "Pusdalops BPBD Kab. Sleman", instansi: "BPBD Kabupaten Sleman [SIMULASI]", user: "usr-pemda-merapi", level: 1, esc: "ktk-prov-34", hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-magelang-01", kab: "3308", kabName: "KABUPATEN MAGELANG", kec: null, kecName: null, jabatan: "Pusdalops BPBD Kab. Magelang", instansi: "BPBD Kabupaten Magelang [SIMULASI]", user: "usr-pemda-merapi", level: 1, esc: "ktk-prov-33", hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-boyolali-01", kab: "3309", kabName: "KABUPATEN BOYOLALI", kec: null, kecName: null, jabatan: "Pusdalops BPBD Kab. Boyolali", instansi: "BPBD Kabupaten Boyolali [SIMULASI]", user: "usr-pemda-merapi", level: 1, esc: "ktk-prov-33", hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-klaten-01", kab: "3310", kabName: "KABUPATEN KLATEN", kec: null, kecName: null, jabatan: "Pusdalops BPBD Kab. Klaten", instansi: "BPBD Kabupaten Klaten [SIMULASI]", user: "usr-pemda-merapi", level: 1, esc: "ktk-prov-33", hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-lumajang-01", kab: "3508", kabName: "KABUPATEN LUMAJANG", kec: null, kecName: null, jabatan: "Pusdalops BPBD Kab. Lumajang", instansi: "BPBD Kabupaten Lumajang [SIMULASI]", user: "usr-pemda-lumajang", level: 1, esc: "ktk-prov-35", hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-lembata-01", kab: "5308", kabName: "KABUPATEN LEMBATA", kec: null, kecName: null, jabatan: "Pusdalops BPBD Kab. Lembata", instansi: "BPBD Kabupaten Lembata [SIMULASI]", user: "usr-pemda-lembata", level: 1, esc: "ktk-prov-53", hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-sangihe-01", kab: "7103", kabName: "KABUPATEN KEPULAUAN SANGIHE", kec: null, kecName: null, jabatan: "Pusdalops BPBD Kep. Sangihe", instansi: "BPBD Kab. Kepulauan Sangihe [SIMULASI]", user: "usr-pemda-sangihe", level: 1, esc: "ktk-prov-71", hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
+    { id: "ktk-ternate-01", kab: "8271", kabName: "KOTA TERNATE", kec: null, kecName: null, jabatan: "Pusdalops BPBD Kota Ternate", instansi: "BPBD Kota Ternate [SIMULASI]", user: "usr-pemda-ternate", level: 1, esc: "ktk-prov-82", hazards: ["VOLCANO", "GROUNDMOVE", "QUAKE"] },
   ];
   for (const c of contacts) {
     await tx.execute(
@@ -726,21 +743,84 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
     );
   }
 
-  // 3. Lembar rekomendasi (F1) dari data snapshot MAGMA (teks resmi disalin apa adanya)
-  const marVar = await tx.queryOne<{ noticenumber: string; rekomendasi: string | null; share_url: string | null }>(
-    "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = 'MAR' ORDER BY tanggal DESC NULLS LAST, fetched_at DESC LIMIT 1"
-  );
+  // 3. Lembar rekomendasi (F1) nasional dari data snapshot MAGMA (teks resmi disalin apa adanya)
+  const latestVarOf = (code: string) =>
+    tx.queryOne<{ noticenumber: string; rekomendasi: string | null; share_url: string | null }>(
+      "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = $1 ORDER BY tanggal DESC NULLS LAST, fetched_at DESC LIMIT 1",
+      [code]
+    );
+  const [marVar, kerVar, merVar, smrVar, lewVar, awuVar, gmlVar] = await Promise.all([
+    latestVarOf("MAR"),
+    latestVarOf("KER"),
+    latestVarOf("MER"),
+    latestVarOf("SMR"),
+    latestVarOf("LEW"),
+    latestVarOf("AWU"),
+    latestVarOf("GML"),
+  ]);
   const marVen = await tx.queryOne<{ id: string; volcano_name: string; local_datetime: string | null; rekomendasi: string | null; visual_desc: string | null; share_url: string | null }>(
     "SELECT id, volcano_name, local_datetime, rekomendasi, visual_desc, share_url FROM vens WHERE volcano_code = 'MAR' ORDER BY occurred_at DESC LIMIT 1"
-  );
-  const kerVar = await tx.queryOne<{ noticenumber: string; rekomendasi: string | null; share_url: string | null }>(
-    "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = 'KER' ORDER BY tanggal DESC NULLS LAST, fetched_at DESC LIMIT 1"
   );
   const sumbarGm = await tx.queryOne<{ id: string; judul: string; local_datetime: string | null; rekomendasi: string | null; share_url: string | null }>(
     "SELECT id, judul, local_datetime, rekomendasi, share_url FROM ground_movements WHERE provinsi ILIKE '%sumatera barat%' AND rekomendasi IS NOT NULL ORDER BY local_datetime DESC LIMIT 1"
   );
 
   const lembars = [
+    {
+      id: "lmb-mer-01",
+      sourceType: "VAR",
+      sourceId: merVar?.noticenumber || "MER",
+      hazard: "VOLCANO",
+      volcano: "MER",
+      title: "G. Merapi",
+      status: "Siaga",
+      level: 3,
+      text: merVar?.rekomendasi || "",
+      number: merVar?.noticenumber || null,
+      url: merVar?.share_url || null,
+      areas: [
+        { kab_code: "3404", kab_name: "KABUPATEN SLEMAN", kec_codes: ["3404160", "3404170", "3404150"] },
+        { kab_code: "3308", kab_name: "KABUPATEN MAGELANG", kec_codes: ["3308060", "3308050", "3308090"] },
+        { kab_code: "3309", kab_name: "KABUPATEN BOYOLALI", kec_codes: ["3309010", "3309030", "3309040"] },
+        { kab_code: "3310", kab_name: "KABUPATEN KLATEN", kec_codes: ["3310230", "3310100"] },
+      ],
+      t0: minAgo(64),
+      sim: !merVar?.rekomendasi,
+    },
+    {
+      id: "lmb-smr-01",
+      sourceType: "VAR",
+      sourceId: smrVar?.noticenumber || "SMR",
+      hazard: "VOLCANO",
+      volcano: "SMR",
+      title: "G. Semeru",
+      status: "Siaga",
+      level: 3,
+      text: smrVar?.rekomendasi || "",
+      number: smrVar?.noticenumber || null,
+      url: smrVar?.share_url || null,
+      areas: [{ kab_code: "3508", kab_name: "KABUPATEN LUMAJANG", kec_codes: ["3508020", "3508150", "3508010"] }],
+      t0: minAgo(46),
+      sim: !smrVar?.rekomendasi,
+    },
+    {
+      id: "lmb-awu-01",
+      sourceType: "VAR",
+      sourceId: awuVar?.noticenumber || "AWU",
+      hazard: "VOLCANO",
+      volcano: "AWU",
+      title: "G. Awu",
+      status: "Siaga",
+      level: 3,
+      text: awuVar?.rekomendasi || "",
+      number: awuVar?.noticenumber || null,
+      url: awuVar?.share_url || null,
+      areas: [
+        { kab_code: "7103", kab_name: "KABUPATEN KEPULAUAN SANGIHE", kec_codes: ["7103100", "7103090", "7103092", "7103110"] },
+      ],
+      t0: minAgo(41),
+      sim: !awuVar?.rekomendasi,
+    },
     {
       id: "lmb-mar-01",
       sourceType: marVen ? "VEN" : "VAR",
@@ -761,6 +841,38 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
       ],
       t0: minAgo(52),
       sim: !(marVen?.rekomendasi || marVar?.rekomendasi),
+    },
+    {
+      id: "lmb-lew-01",
+      sourceType: "VAR",
+      sourceId: lewVar?.noticenumber || "LEW",
+      hazard: "VOLCANO",
+      volcano: "LEW",
+      title: "G. Ili Lewotolok",
+      status: "Waspada",
+      level: 2,
+      text: lewVar?.rekomendasi || "",
+      number: lewVar?.noticenumber || null,
+      url: lewVar?.share_url || null,
+      areas: [{ kab_code: "5308", kab_name: "KABUPATEN LEMBATA", kec_codes: ["5308030", "5308031"] }],
+      t0: minAgo(33),
+      sim: !lewVar?.rekomendasi,
+    },
+    {
+      id: "lmb-gml-01",
+      sourceType: "VAR",
+      sourceId: gmlVar?.noticenumber || "GML",
+      hazard: "VOLCANO",
+      volcano: "GML",
+      title: "G. Gamalama",
+      status: "Waspada",
+      level: 2,
+      text: gmlVar?.rekomendasi || "",
+      number: gmlVar?.noticenumber || null,
+      url: gmlVar?.share_url || null,
+      areas: [{ kab_code: "8271", kab_name: "KOTA TERNATE", kec_codes: ["8271030", "8271021", "8271010"] }],
+      t0: minAgo(29),
+      sim: !gmlVar?.rekomendasi,
     },
     {
       id: "lmb-ker-01",
@@ -823,6 +935,15 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
     { id: "dsp-mar-pp-01", lembar: "lmb-mar-01", kontak: "ktk-pp-01", kab: "1374", kabName: "KOTA PADANG PANJANG", kec: "1374010", kecName: "Padang Panjang Barat", t0: 52, t1: 40, t2: null, t2Note: null, t3: null, t3Note: null, pj: null, kendala: null, status: "diterima", tau: 60, ping: 22, esc: null, escTo: null, by: "pemda.agam@siagaops.local" },
     { id: "dsp-ker-solsel-01", lembar: "lmb-ker-01", kontak: "ktk-solsel-01", kab: "1310", kabName: "KABUPATEN SOLOK SELATAN", kec: "1310010", kecName: "Sangir", t0: 38, t1: 31, t2: null, t2Note: null, t3: null, t3Note: null, pj: null, kendala: null, status: "diterima", tau: 60, ping: 8, esc: null, escTo: null, by: "pemda.tanahdatar@siagaops.local" },
     { id: "dsp-gm-pdg-01", lembar: "lmb-gm-01", kontak: "ktk-pdg-01", kab: "1371", kabName: "KOTA PADANG", kec: "1371110", kecName: "Koto Tangah", t0: 24, t1: 19, t2: 11, t2Note: "Tim BPBD dan PU meninjau drainase tebing di jalur Indarung.", t3: null, t3Note: null, pj: "Kabid Kedaruratan BPBD Padang", kendala: null, status: "ditindaklanjuti", tau: 120, ping: null, esc: null, escTo: null, by: "pemda.tanahdatar@siagaops.local" },
+    // Pengiriman & konfirmasi nasional (DIY–Jateng, Jatim, NTT, Sulut, Malut)
+    { id: "dsp-mer-sleman-01", lembar: "lmb-mer-01", kontak: "ktk-sleman-01", kab: "3404", kabName: "KABUPATEN SLEMAN", kec: null, kecName: null, t0: 64, t1: 58, t2: 42, t2Note: "Posko barak pengungsian Pakem & Cangkringan disiagakan; rambu alur Sungai Boyong diperiksa.", t3: null, t3Note: null, pj: "Kalaksa BPBD Sleman", kendala: null, status: "ditindaklanjuti", tau: 60, ping: null, esc: null, escTo: null, by: "pemda.merapi@siagaops.local" },
+    { id: "dsp-mer-magelang-01", lembar: "lmb-mer-01", kontak: "ktk-magelang-01", kab: "3308", kabName: "KABUPATEN MAGELANG", kec: null, kecName: null, t0: 64, t1: 55, t2: null, t2Note: null, t3: null, t3Note: null, pj: "Kabid Kedaruratan BPBD Magelang", kendala: "Sebagian penambang pasir di alur Bebeng masih diminta mengevakuasi alat.", status: "kendala", tau: 60, ping: 18, esc: null, escTo: null, by: "pemda.merapi@siagaops.local" },
+    { id: "dsp-mer-boyolali-01", lembar: "lmb-mer-01", kontak: "ktk-boyolali-01", kab: "3309", kabName: "KABUPATEN BOYOLALI", kec: null, kecName: null, t0: 64, t1: null, t2: null, t2Note: null, t3: null, t3Note: null, pj: null, kendala: null, status: "eskalasi", tau: 60, ping: 34, esc: 4, escTo: "ktk-prov-33", by: null },
+    { id: "dsp-mer-klaten-01", lembar: "lmb-mer-01", kontak: "ktk-klaten-01", kab: "3310", kabName: "KABUPATEN KLATEN", kec: null, kecName: null, t0: 64, t1: 59, t2: 45, t2Note: "Desa di Kemalang menerima teks resmi PVMBG dan cek jalur evakuasi Sungai Woro.", t3: 15, t3Note: "Sosialisasi dan pengecekan armada evakuasi Kemalang selesai.", pj: "Kalaksa BPBD Klaten", kendala: null, status: "selesai", tau: 60, ping: null, esc: null, escTo: null, by: "pemda.merapi@siagaops.local" },
+    { id: "dsp-smr-lumajang-01", lembar: "lmb-smr-01", kontak: "ktk-lumajang-01", kab: "3508", kabName: "KABUPATEN LUMAJANG", kec: null, kecName: null, t0: 46, t1: 41, t2: 28, t2Note: "Penjagaan akses Besuk Kobokan dan sosialisasi radius 13 km sektor tenggara aktif.", t3: null, t3Note: null, pj: "Kalaksa BPBD Lumajang", kendala: null, status: "ditindaklanjuti", tau: 60, ping: null, esc: null, escTo: null, by: "pemda.lumajang@siagaops.local" },
+    { id: "dsp-lew-lembata-01", lembar: "lmb-lew-01", kontak: "ktk-lembata-01", kab: "5308", kabName: "KABUPATEN LEMBATA", kec: null, kecName: null, t0: 33, t1: 27, t2: null, t2Note: null, t3: null, t3Note: null, pj: null, kendala: null, status: "diterima", tau: 60, ping: null, esc: null, escTo: null, by: "pemda.lembata@siagaops.local" },
+    { id: "dsp-awu-sangihe-01", lembar: "lmb-awu-01", kontak: "ktk-sangihe-01", kab: "7103", kabName: "KABUPATEN KEPULAUAN SANGIHE", kec: null, kecName: null, t0: 41, t1: 35, t2: 20, t2Note: "Camat Tabukan Utara dan Tahuna telah meneruskan larangan radius 4 km dari kawah G. Awu.", t3: null, t3Note: null, pj: "Kalaksa BPBD Kep. Sangihe", kendala: null, status: "ditindaklanjuti", tau: 60, ping: null, esc: null, escTo: null, by: "pemda.sangihe@siagaops.local" },
+    { id: "dsp-gml-ternate-01", lembar: "lmb-gml-01", kontak: "ktk-ternate-01", kab: "8271", kabName: "KOTA TERNATE", kec: null, kecName: null, t0: 29, t1: 24, t2: 14, t2Note: "Kelurahan di lereng Ternate Utara dan Ternate Tengah menerima teks rekomendasi resmi PVMBG.", t3: null, t3Note: null, pj: "Kalaksa BPBD Kota Ternate", kendala: null, status: "ditindaklanjuti", tau: 60, ping: null, esc: null, escTo: null, by: "pemda.ternate@siagaops.local" },
   ];
   const at = (m: number | null) => (m === null ? null : minAgo(m));
   for (const d of dispatches) {
@@ -853,6 +974,9 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
     { id: "lpr-sim-02", reporter: "usr-relawan-td", name: "Komunitas Siaga X Koto", lembar: "lmb-mar-01", kab: "1305", kabName: "KABUPATEN TANAH DATAR", kec: "1305010", kecName: "Sepuluh Koto", lat: -0.4255, lon: 100.4285, hazard: "VOLCANO", summary: "Air sungai berhulu puncak mulai keruh setelah hujan deras di hulu.", needs: ["Pantau alur sungai", "Info ke warga bantaran"], urgency: "tinggi", tek: "belum", tekBy: null, tekAt: null, tekNote: null, keb: "belum", kebBy: null, kebAt: null, kebNote: null, created: 14 },
     { id: "lpr-sim-03", reporter: "usr-relawan-agam", name: "Relawan Nagari Canduang", lembar: "lmb-mar-01", kab: "1307", kabName: "KABUPATEN AGAM", kec: "1307062", kecName: "Sungai Pua", lat: -0.3518, lon: 100.4092, hazard: "VOLCANO", summary: "Pengunjung masih menanyakan akses jalur pendakian dekat batas kawasan.", needs: ["Papan informasi rekomendasi", "Koordinasi pengelola wisata"], urgency: "sedang", tek: "belum", tekBy: null, tekAt: null, tekNote: null, keb: "terverifikasi", kebBy: "pemda.agam@siagaops.local", kebAt: 18, kebNote: "Ditindaklanjuti lewat tugas pemasangan papan informasi.", created: 27 },
     { id: "lpr-sim-04", reporter: "usr-relawan-padang", name: "Relawan Koto Tangah", lembar: "lmb-gm-01", kab: "1371", kabName: "KOTA PADANG", kec: "1371110", kecName: "Koto Tangah", lat: -0.8532, lon: 100.3918, hazard: "GROUNDMOVE", summary: "Retakan tanah sekitar 10 cm di bahu lereng atas permukiman setelah hujan malam.", needs: ["Evaluasi teknis Badan Geologi", "Drainase sementara"], urgency: "tinggi", tek: "perlu_evaluasi_pvmbg", tekBy: "esdm.pvmbg@siagaops.local", tekAt: 9, tekNote: "Diteruskan ke tim teknis PVMBG.", keb: "belum", kebBy: null, kebAt: null, kebNote: null, created: 16 },
+    { id: "lpr-sim-05", reporter: "usr-relawan-merapi", name: "Relawan Lereng Merapi", lembar: "lmb-mer-01", kab: "3404", kabName: "KABUPATEN SLEMAN", kec: "3404160", kecName: "Pakem", lat: -7.6467, lon: 110.4127, hazard: "VOLCANO", summary: "Hujan abu tipis terpantau di jalur utama Pakem; masker warga di barak siaga perlu ditambah.", needs: ["Masker", "Info ke warga"], urgency: "tinggi", tek: "terverifikasi", tekBy: "esdm.pvmbg@siagaops.local", tekAt: 28, tekNote: "Sesuai arah angin dominan ke selatan pada laporan VAR Merapi.", keb: "terverifikasi", kebBy: "pemda.merapi@siagaops.local", kebAt: 24, kebNote: "Distribusi masker tambahan disiapkan BPBD Sleman.", created: 35 },
+    { id: "lpr-sim-06", reporter: "usr-relawan-semeru", name: "Relawan Siaga Semeru", lembar: "lmb-smr-01", kab: "3508", kabName: "KABUPATEN LUMAJANG", kec: "3508150", kecName: "Pasrujambe", lat: -8.1191, lon: 113.0802, hazard: "VOLCANO", summary: "Hujan lebat di lereng atas; debit sungai di hilir mulai naik, warga bantaran diminta menjauh.", needs: ["Pantau alur sungai", "Teks rekomendasi resmi"], urgency: "tinggi", tek: "terverifikasi", tekBy: "esdm.pvmbg@siagaops.local", tekAt: 17, tekNote: "Selaras dengan peringatan potensi lahar di alur sungai berhulu puncak Semeru.", keb: "belum", kebBy: null, kebAt: null, kebNote: null, created: 23 },
+    { id: "lpr-sim-07", reporter: "usr-relawan-sangihe", name: "Relawan Siaga Sangihe", lembar: "lmb-awu-01", kab: "7103", kabName: "KABUPATEN KEPULAUAN SANGIHE", kec: "7103090", kecName: "Tahuna", lat: 3.6146, lon: 125.4836, hazard: "VOLCANO", summary: "Sosialisasi radius larangan 4 km G. Awu di pelabuhan dan pasar Tahuna membutuhkan papan ringkasan resmi.", needs: ["Teks rekomendasi resmi", "Info ke warga"], urgency: "sedang", tek: "belum", tekBy: null, tekAt: null, tekNote: null, keb: "terverifikasi", kebBy: "pemda.sangihe@siagaops.local", kebAt: 11, kebNote: "Papan informasi resmi dijadwalkan dipasang bersama BPBD Kep. Sangihe.", created: 19 },
   ];
   for (const r of reports) {
     await tx.execute(
@@ -891,7 +1015,19 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
     ('tgs-sim-02', 'lmb-mar-01', 'lpr-sim-03', '1307', 'KABUPATEN AGAM', '1307062', 'Sungai Pua', -0.3518, 100.4092,
      'Pasang papan informasi di simpang jalur wisata', 'Kesiapsiagaan',
      'Pasang papan berisi teks rekomendasi resmi di simpang nagari, di luar radius larangan.',
-     4, 'KRB II', 'estimasi', FALSE, NULL, 'pemda.agam@siagaops.local', 'dibuka', TRUE, $3, $3)
+     4, 'KRB II', 'estimasi', FALSE, NULL, 'pemda.agam@siagaops.local', 'dibuka', TRUE, $3, $3),
+    ('tgs-sim-03', 'lmb-mer-01', 'lpr-sim-05', '3404', 'KABUPATEN SLEMAN', '3404160', 'Pakem', -7.6467, 110.4127,
+     'Distribusi masker & teks resmi PVMBG di barak Pakem', 'Penyampaian informasi ke warga',
+     'Bagikan masker dan lembar rekomendasi resmi G. Merapi di posko kalurahan Pakem, di luar alur bahaya.',
+     6, 'KRB I', 'estimasi', FALSE, NULL, 'pemda.merapi@siagaops.local', 'berjalan', TRUE, $1, $2),
+    ('tgs-sim-04', 'lmb-smr-01', 'lpr-sim-06', '3508', 'KABUPATEN LUMAJANG', '3508150', 'Pasrujambe', -8.1191, 113.0802,
+     'Dampingi posko informasi jalur aman Pasrujambe', 'Dukungan posko',
+     'Bantu pendataan warga rentan dan pasang salinan teks rekomendasi resmi G. Semeru di balai desa.',
+     5, 'KRB I', 'estimasi', FALSE, NULL, 'pemda.lumajang@siagaops.local', 'dibuka', TRUE, $3, $3),
+    ('tgs-sim-05', 'lmb-awu-01', 'lpr-sim-07', '7103', 'KABUPATEN KEPULAUAN SANGIHE', '7103090', 'Tahuna', 3.6146, 125.4836,
+     'Pasang papan ringkasan resmi G. Awu di pusat Tahuna', 'Penyampaian informasi ke warga',
+     'Pasang papan informasi teks resmi larangan radius 4 km dari kawah G. Awu di area pasar dan pelabuhan Tahuna.',
+     4, 'KRB I', 'estimasi', FALSE, NULL, 'pemda.sangihe@siagaops.local', 'dibuka', TRUE, $3, $3)
     ON CONFLICT (id) DO NOTHING
     `,
     [minAgo(20), minAgo(12), minAgo(15)]
@@ -901,6 +1037,9 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
     { id: "pgs-sim-01", tugas: "tgs-sim-01", relawan: "usr-relawan-agam", asal: "tawaran_relawan", status: "berjalan", catatan: "Tim 4 orang siap di Kantor Wali Nagari.", by: "pemda.agam@siagaops.local", byAt: 18, prog: "3 dari 5 jorong sudah menerima teks resmi.", progAt: 12, created: 19 },
     { id: "pgs-sim-02", tugas: "tgs-sim-01", relawan: "usr-relawan-sumbar", asal: "dipilih_pemda", status: "diminta", catatan: null, by: "pemda.agam@siagaops.local", byAt: 16, prog: null, progAt: null, created: 16 },
     { id: "pgs-sim-03", tugas: "tgs-sim-02", relawan: "usr-relawan-agam", asal: "tawaran_relawan", status: "ditawarkan", catatan: "Bisa pasang 2 papan sore ini.", by: null, byAt: null, prog: null, progAt: null, created: 10 },
+    { id: "pgs-sim-04", tugas: "tgs-sim-03", relawan: "usr-relawan-merapi", asal: "dipilih_pemda", status: "berjalan", catatan: "Tim 5 relawan Pakem sudah di posko.", by: "pemda.merapi@siagaops.local", byAt: 16, prog: "Masker dibagikan ke 3 padukuhan terdampak abu tipis.", progAt: 9, created: 17 },
+    { id: "pgs-sim-05", tugas: "tgs-sim-04", relawan: "usr-relawan-semeru", asal: "tawaran_relawan", status: "ditawarkan", catatan: "Tim siaga desa Pasrujambe siap bantu posko malam ini.", by: null, byAt: null, prog: null, progAt: null, created: 8 },
+    { id: "pgs-sim-06", tugas: "tgs-sim-05", relawan: "usr-relawan-sangihe", asal: "dipilih_pemda", status: "diminta", catatan: null, by: "pemda.sangihe@siagaops.local", byAt: 7, prog: null, progAt: null, created: 7 },
   ];
   for (const p of assignments) {
     await tx.execute(

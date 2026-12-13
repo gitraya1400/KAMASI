@@ -15,8 +15,8 @@ const TugasMap = dynamic(() => import("@/components/penugasan/TugasMap"), {
   loading: () => <div className="h-full w-full animate-pulse bg-[#EEEDEA]" />,
 });
 
-function osmLink(lat: number, lon: number) {
-  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
+function mapLocationLink(lat: number, lon: number) {
+  return `https://www.google.com/maps?q=${lat},${lon}`;
 }
 
 /** Larangan & imbauan waspada: kalimat resmi apa adanya, merah = jangan masuk, kuning = waspada. */
@@ -97,7 +97,7 @@ function Head({ t }: { t: TugasView }) {
           {t.kecName} · {shortKabName(t.kabName)}
         </span>
         {t.lat !== null && t.lon !== null && (
-          <a href={osmLink(t.lat, t.lon)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-[#2563EB]">
+          <a href={mapLocationLink(t.lat, t.lon)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-[#2563EB]">
             Buka peta <ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}
@@ -179,7 +179,18 @@ export function TugasSayaCard({
               heightClassName="h-full"
               center={{ lat: t.lat, lon: t.lon }}
               point={{ lat: t.lat, lon: t.lon }}
-              volcano={lembar?.volcano ? { lat: lembar.volcano.lat, lon: lembar.volcano.lon, name: lembar.volcano.name } : null}
+              volcano={
+                lembar?.volcano
+                  ? {
+                      lat: lembar.volcano.lat,
+                      lon: lembar.volcano.lon,
+                      name: lembar.volcano.name,
+                      status: (["Normal", "Waspada", "Siaga", "Awas"].includes(lembar.status)
+                        ? lembar.status
+                        : "Waspada") as "Normal" | "Waspada" | "Siaga" | "Awas",
+                    }
+                  : null
+              }
               radiusKm={lembar?.radiusKm ?? null}
               zone="aman"
             />

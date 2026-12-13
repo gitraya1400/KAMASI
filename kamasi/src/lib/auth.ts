@@ -36,6 +36,27 @@ export const ROLE_HOME: Record<OpsRole, string> = {
   admin: "/admin",
 };
 
+/** Daftar awalan rute halaman yang diizinkan untuk tiap peran. */
+export const ROLE_ALLOWED_ROUTES: Record<OpsRole, string[]> = {
+  esdm: ["/peta", "/dasbor"],
+  pemda: ["/peta", "/penugasan", "/dasbor"],
+  relawan: ["/relawan"],
+  admin: ["/admin"],
+};
+
+/** Menentukan tujuan setelah masuk: pakai `next` jika diizinkan untuk peran ini, selain itu halaman awal peran. */
+export function resolvePostLoginPath(role: OpsRole, next: string | null | undefined): string {
+  if (
+    next &&
+    ROLE_ALLOWED_ROUTES[role].some(
+      (prefix) => next === prefix || next.startsWith(`${prefix}/`) || next.startsWith(`${prefix}?`)
+    )
+  ) {
+    return next;
+  }
+  return ROLE_HOME[role];
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");

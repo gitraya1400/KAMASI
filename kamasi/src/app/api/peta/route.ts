@@ -14,10 +14,17 @@ export async function GET(req: Request) {
   const db = await ensureDatabaseReady();
   const board = await loadOpsBoard(db, readScope(g.session));
 
-  // Seluruh 69 gunung api yang dipantau PVMBG, dengan tingkat terkini
+  // Seluruh 69 gunung api yang dipantau PVMBG, dengan tingkat terkini (atau simulasi aktif bila sedang dijalankan)
   const volcanoes = await db.query<{ code: string; name: string; lat: number; lon: number; status_level: number }>(
     "SELECT code, name, lat, lon, status_level FROM volcanoes WHERE lat IS NOT NULL AND lon IS NOT NULL ORDER BY code"
   );
+  const activeLevelByVolcano = new Map<string, number>();
+  for (const l of board.lembar) {
+    if (l.hazardType === "VOLCANO" && l.volcanoCode && typeof l.statusLevel === "number") {
+      const prev = activeLevelByVolcano.get(l.volcanoCode) ?? 0;
+      if (l.statusLevel > prev) activeLevelByVolcano.set(l.volcanoCode, l.statusLevel);
+    }
+  }
 
   const totals = {
     tinggi: board.items.filter((i) => i.tier === "tinggi").length,
@@ -35,7 +42,10 @@ export async function GET(req: Request) {
     lembar: board.lembar,
     items: board.items,
     points: board.points,
-    volcanoes: volcanoes.map((v) => ({ ...v, status: statusTextFromLevel(v.status_level) })),
+    volcanoes: volcanoes.map((v) => {
+      const effectiveLevel = Math.max(v.status_level, activeLevelByVolcano.get(v.code) ?? 0);
+      return { ...v, status_level: effectiveLevel, status: statusTextFromLevel(effectiveLevel) };
+    }),
     totals,
     params: BASE_PARAMS,
     sensitivity: runSensitivity(board.sensitivityUnits),

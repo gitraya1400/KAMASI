@@ -28,6 +28,8 @@ export default function Navbar() {
   const onLogin = pathname === "/masuk";
   const { status } = usePipelineStream({ enabled: !onLogin && !!user });
 
+  if (onLogin) return null;
+
   const items = user ? NAV_BY_ROLE[user.role] : [];
   const rv = user ? ROLE_VISUAL[user.role] : null;
   const scopeLabel =
@@ -101,10 +103,11 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => void doLogout()}
-              title="Keluar"
-              className="rounded-xl border border-[#E6E4DF] bg-white p-2 text-[#71717A] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+              title="Keluar atau ganti peran"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E4DF] bg-white px-2.5 py-2 text-xs font-semibold text-[#52525B] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
             >
               <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
         ) : (

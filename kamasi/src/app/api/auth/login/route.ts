@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ensureDatabaseReady } from "@/lib/db";
 import { checkSameOrigin, loadOpsUser, publicUser, setSessionCookie, verifyPassword } from "@/lib/auth";
 import { writeAudit } from "@/lib/ops/audit";
-import { clientKey, isLoginThrottled, recordLoginFail } from "@/lib/ops/loginThrottle";
+import { clearLoginFails, clientKey, isLoginThrottled, recordLoginFail } from "@/lib/ops/loginThrottle";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +39,7 @@ export async function POST(req: Request) {
   const user = await loadOpsUser(row.id);
   if (!user) return NextResponse.json({ error: "Akun tidak aktif." }, { status: 403 });
 
+  clearLoginFails(key);
   await writeAudit(db, user, "OPS_LOGIN", "ops_users", user.id);
   const res = NextResponse.json({ ok: true, user: publicUser(user) });
   setSessionCookie(res, user);

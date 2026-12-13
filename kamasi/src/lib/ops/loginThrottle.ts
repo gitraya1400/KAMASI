@@ -26,3 +26,7 @@ export function recordLoginFail(key: string): void {
   fails.push(Date.now());
   map().set(key, fails);
 }
+
+export function clearLoginFails(key: string): void {
+  map().delete(key);
+}
