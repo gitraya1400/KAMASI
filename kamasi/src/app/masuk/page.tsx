@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getOpsSession, loadOpsUser, resolvePostLoginPath } from "@/lib/auth";
+import { getOpsSession, loadOpsUsersByIds, resolvePostLoginPath } from "@/lib/auth";
 import { getServerConfig } from "@/lib/env";
 import { safeNext } from "@/lib/auth-page";
 import { DEMO_USERS } from "@/lib/ops/demoUsers";
@@ -15,8 +15,9 @@ export default async function MasukPage({ searchParams }: { searchParams: Promis
   const demoEnabled = getServerConfig().demoQuickLogin;
   const accounts: DemoAccount[] = [];
   if (demoEnabled) {
+    const loadedMap = await loadOpsUsersByIds(DEMO_USERS.map((u) => u.id));
     for (const u of DEMO_USERS) {
-      const loaded = await loadOpsUser(u.id);
+      const loaded = loadedMap.get(u.id);
       if (loaded) {
         accounts.push({
           id: u.id,

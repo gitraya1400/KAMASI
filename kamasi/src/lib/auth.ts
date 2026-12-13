@@ -100,35 +100,64 @@ function verifySessionToken(token: string | undefined): TokenPayload | null {
   }
 }
 
-/** Memuat akun aktif beserta wilayah kerjanya. */
-export async function loadOpsUser(userId: string): Promise<Omit<OpsSession, "exp"> | null> {
+/** Memuat beberapa akun aktif beserta wilayah kerjanya dalam satu kueri batch. */
+export async function loadOpsUsersByIds(userIds: string[]): Promise<Map<string, Omit<OpsSession, "exp">>> {
+  const result = new Map<string, Omit<OpsSession, "exp">>();
+  if (userIds.length === 0) return result;
+
   const db = await ensureDatabaseReady();
-  const row = await db.queryOne<{
+  const rows = await db.query<{
     id: string;
     email: string;
     name: string;
     role: OpsRole;
     institution: string;
-    is_active: boolean;
-  }>("SELECT id, email, name, role, institution, is_active FROM ops_users WHERE id = $1", [userId]);
-  if (!row || !row.is_active) return null;
-
-  const areas = await db.query<{ kab_code: string; name: string }>(
-    `SELECT w.kab_code, a.name
-       FROM wilayah_kerja w JOIN admin_areas a ON a.code = w.kab_code
-      WHERE w.user_id = $1 ORDER BY w.kab_code`,
-    [userId]
+    kab_codes: string[] | null;
+    kab_names: string[] | null;
+  }>(
+    `SELECT
+       u.id,
+       u.email,
+       u.name,
+       u.role,
+       u.institution,
+       COALESCE(
+         array_agg(wa.kab_code ORDER BY wa.kab_code) FILTER (WHERE wa.kab_code IS NOT NULL),
+         ARRAY[]::text[]
+       ) AS kab_codes,
+       COALESCE(
+         array_agg(wa.name ORDER BY wa.kab_code) FILTER (WHERE wa.kab_code IS NOT NULL),
+         ARRAY[]::text[]
+       ) AS kab_names
+     FROM ops_users u
+     LEFT JOIN (
+       SELECT w.user_id, w.kab_code, a.name
+         FROM wilayah_kerja w
+         JOIN admin_areas a ON a.code = w.kab_code
+     ) wa ON wa.user_id = u.id
+     WHERE u.id = ANY($1::text[]) AND u.is_active = TRUE
+     GROUP BY u.id, u.email, u.name, u.role, u.institution`,
+    [userIds]
   );
 
-  return {
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    role: row.role,
-    institution: row.institution,
-    kabScope: areas.map((a) => a.kab_code),
-    kabNames: areas.map((a) => a.name),
-  };
+  for (const row of rows) {
+    result.set(row.id, {
+      id: row.id,
+      email: row.email,
+      name: row.name,
+      role: row.role,
+      institution: row.institution,
+      kabScope: Array.isArray(row.kab_codes) ? row.kab_codes : [],
+      kabNames: Array.isArray(row.kab_names) ? row.kab_names : [],
+    });
+  }
+  return result;
+}
+
+/** Memuat akun aktif beserta wilayah kerjanya. */
+export async function loadOpsUser(userId: string): Promise<Omit<OpsSession, "exp"> | null> {
+  const loaded = await loadOpsUsersByIds([userId]);
+  return loaded.get(userId) ?? null;
 }
 
 export async function getOpsSession(): Promise<OpsSession | null> {
