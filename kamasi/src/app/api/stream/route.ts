@@ -31,6 +31,13 @@ export async function GET(req: Request) {
       };
 
       // Kirim heartbeat awal berisi status freshness saat ini
+      if (process.env.VERCEL) {
+        try {
+          controller.enqueue(encoder.encode("retry: 30000\n\n"));
+        } catch {
+          // Abaikan jika stream sudah ditutup
+        }
+      }
       send({
         type: "heartbeat",
         timestamp: new Date().toISOString(),
@@ -52,8 +59,16 @@ export async function GET(req: Request) {
           .catch(() => {});
       }, 25_000);
 
+      // Pada lingkungan serverless Vercel, tutup stream dengan rapi agar tidak memicu timeout fungsi
+      const serverlessCloseTimer = process.env.VERCEL
+        ? setTimeout(() => {
+            cleanup?.();
+          }, 5_000)
+        : null;
+
       cleanup = () => {
         clearInterval(heartbeatTimer);
+        if (serverlessCloseTimer) clearTimeout(serverlessCloseTimer);
         bus.off("event", onBusEvent);
         incrementSseClientCount(-1);
         try {

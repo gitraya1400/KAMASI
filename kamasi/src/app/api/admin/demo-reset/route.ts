@@ -12,16 +12,27 @@ export const dynamic = "force-dynamic";
 
 /** Menghapus foto laporan yang tidak lagi dirujuk (laporan simulasi yang ikut terhapus saat reset). */
 async function removeOrphanPhotos(db: Awaited<ReturnType<typeof ensureDatabaseReady>>): Promise<number> {
+  let removed = 0;
+  try {
+    removed += await db.execute(
+      `DELETE FROM laporan_foto
+       WHERE photo_path NOT IN (
+         SELECT photo_path FROM laporan_lapangan WHERE photo_path IS NOT NULL
+       )`
+    );
+  } catch {
+    // Abaikan jika tabel belum tersedia pada lingkungan tertentu
+  }
+
   let files: string[];
   try {
     files = await fs.readdir(UPLOAD_DIR);
   } catch {
-    return 0;
+    return removed;
   }
   const used = new Set(
     (await db.query<{ photo_path: string }>("SELECT photo_path FROM laporan_lapangan WHERE photo_path IS NOT NULL")).map((r) => r.photo_path)
   );
-  let removed = 0;
   for (const f of files) {
     // Hanya berkas yang dibuat rute laporan (nama UUID), bukan berkas lain di folder ini
     if (!/^[a-f0-9-]{36}\.(jpg|png)$/.test(f) || used.has(f)) continue;

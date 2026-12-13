@@ -43,18 +43,54 @@ export function parseJsonField<T>(val: unknown, fallback: T): T {
   return val as T;
 }
 
+function buildPoolConfig(databaseUrl: string) {
+  const isVercel = Boolean(process.env.VERCEL);
+  let connectionString = databaseUrl;
+  let ssl: { rejectUnauthorized: boolean } | undefined;
+
+  try {
+    const parsed = new URL(databaseUrl);
+    const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase();
+    const host = parsed.hostname.toLowerCase();
+    const isLocalHost =
+      host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "postgres";
+
+    if (sslMode === "disable") {
+      ssl = undefined;
+    } else if (sslMode === "verify-ca" || sslMode === "verify-full") {
+      // Biarkan pg memverifikasi sertifikat penuh sesuai parameter URL
+      ssl = undefined;
+    } else if (!isLocalHost || Boolean(sslMode)) {
+      // Koneksi remote (mis. Supabase Transaction/Session Pooler): aktifkan TLS
+      if (sslMode) {
+        parsed.searchParams.delete("sslmode");
+        connectionString = parsed.toString();
+      }
+      ssl = { rejectUnauthorized: false };
+    }
+  } catch {
+    if (databaseUrl.includes("supabase.com") || databaseUrl.includes("sslmode=require")) {
+      ssl = { rejectUnauthorized: false };
+    }
+  }
+
+  return {
+    connectionString,
+    ...(ssl ? { ssl } : {}),
+    max: isVercel ? 5 : 15,
+    idleTimeoutMillis: isVercel ? 10_000 : 30_000,
+    connectionTimeoutMillis: 10_000,
+    allowExitOnIdle: isVercel,
+  };
+}
+
 function getPool(): Pool {
   if (globalThis.__kamasiPgPool) {
     return globalThis.__kamasiPgPool;
   }
 
   const { databaseUrl } = getServerConfig();
-  const pool = new Pool({
-    connectionString: databaseUrl,
-    max: 15,
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 10_000,
-  });
+  const pool = new Pool(buildPoolConfig(databaseUrl));
 
   pool.on("error", (err) => {
     console.error("PostgreSQL pool idle client error:", err);
@@ -127,12 +163,49 @@ async function waitForPostgres(pool: Pool, maxAttempts = 10): Promise<void> {
   throw lastError;
 }
 
+async function isSchemaAndSeedReady(pool: Pool): Promise<boolean> {
+  try {
+    const schemaCheck = await pool.query<{
+      has_users: string | null;
+      has_fotos: string | null;
+      has_lembar_col: boolean;
+    }>(`
+      SELECT
+        to_regclass('public.ops_users')::text AS has_users,
+        to_regclass('public.laporan_foto')::text AS has_fotos,
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'alert_events' AND column_name = 'lembar_id'
+        ) AS has_lembar_col
+    `);
+    const row = schemaCheck.rows[0];
+    if (!row?.has_users || !row?.has_fotos || !row?.has_lembar_col) {
+      return false;
+    }
+
+    const seededCheck = await pool.query<{ ok: boolean }>(`
+      SELECT (
+        EXISTS (SELECT 1 FROM ops_users LIMIT 1) AND
+        EXISTS (SELECT 1 FROM volcanoes LIMIT 1) AND
+        EXISTS (SELECT 1 FROM wilayah_paparan LIMIT 1) AND
+        EXISTS (SELECT 1 FROM lembar_rekomendasi LIMIT 1)
+      ) AS ok
+    `);
+    return Boolean(seededCheck.rows[0]?.ok);
+  } catch {
+    return false;
+  }
+}
+
 export async function ensureDatabaseReady(): Promise<KamasiDb> {
   const db = getDb();
   if (!globalThis.__kamasiDbInitPromise) {
     globalThis.__kamasiDbInitPromise = (async () => {
       const pool = getPool();
-      await waitForPostgres(pool, 10);
+      await waitForPostgres(pool, process.env.VERCEL ? 3 : 10);
+      if (await isSchemaAndSeedReady(pool)) {
+        return;
+      }
       await pool.query(POSTGRES_SCHEMA_SQL);
       await seedDatabaseIfEmpty(db);
     })().catch((err) => {

@@ -1,0 +1,11 @@
+# Berkas besar offline & artefak lokal yang tidak perlu diunggah ke Vercel
+data/worldpop/
+data/raw/
+data/snapshot/*.bak.json
+uploads/
+tests/
+.next/
+.env
+.env.local
+.env.*.local
+*.log

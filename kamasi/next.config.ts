@@ -2,11 +2,23 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const projectRoot = path.resolve(process.cwd());
+const isVercel = Boolean(process.env.VERCEL);
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(isVercel ? {} : { output: "standalone" as const }),
   serverExternalPackages: ["pg"],
   outputFileTracingRoot: projectRoot,
+  outputFileTracingIncludes: {
+    "/**": [
+      "./data/gazetteer/**",
+      "./data/snapshot/**",
+      "./data/ujiemas/**",
+      "./data/ujimundur/**",
+    ],
+  },
+  outputFileTracingExcludes: {
+    "/**": ["./data/worldpop/**", "./uploads/**"],
+  },
   images: {
     unoptimized: true,
   },

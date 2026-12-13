@@ -25,15 +25,29 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   const target = path.resolve(UPLOAD_DIR, r.photo_path);
   if (!target.startsWith(UPLOAD_DIR + path.sep)) return NextResponse.json({ error: "Foto tidak ditemukan." }, { status: 404 });
-  let buf: Buffer;
-  try {
-    buf = await fs.readFile(target);
-  } catch {
-    return NextResponse.json({ error: "Foto tidak ditemukan." }, { status: 404 });
+  let buf: Buffer | null = null;
+  let mimeType = r.photo_path.endsWith(".png") ? "image/png" : "image/jpeg";
+  if (!process.env.VERCEL) {
+    try {
+      buf = await fs.readFile(target);
+    } catch {
+      buf = null;
+    }
+  }
+  if (!buf) {
+    const stored = await db.queryOne<{ mime_type: string; bytes: Buffer }>(
+      "SELECT mime_type, bytes FROM laporan_foto WHERE photo_path = $1",
+      [r.photo_path]
+    );
+    if (!stored?.bytes) {
+      return NextResponse.json({ error: "Foto tidak ditemukan." }, { status: 404 });
+    }
+    buf = Buffer.isBuffer(stored.bytes) ? stored.bytes : Buffer.from(stored.bytes);
+    mimeType = stored.mime_type || mimeType;
   }
   return new NextResponse(new Uint8Array(buf), {
     headers: {
-      "Content-Type": r.photo_path.endsWith(".png") ? "image/png" : "image/jpeg",
+      "Content-Type": mimeType,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, max-age=300",
     },

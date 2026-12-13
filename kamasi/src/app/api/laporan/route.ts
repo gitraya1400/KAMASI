@@ -123,8 +123,24 @@ export async function POST(req: Request) {
     if (!mime) return NextResponse.json({ error: "Foto harus JPEG atau PNG." }, { status: 400 });
     const clean = stripImageExifMetadata(raw, mime);
     photoPath = `${crypto.randomUUID()}.${mime === "image/png" ? "png" : "jpg"}`;
-    await fs.mkdir(UPLOAD_DIR, { recursive: true });
-    await fs.writeFile(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, photoPath), clean);
+    const saveToDb = async () => {
+      await db.execute(
+        `INSERT INTO laporan_foto (photo_path, mime_type, bytes)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (photo_path) DO NOTHING`,
+        [photoPath, mime, clean]
+      );
+    };
+    if (process.env.VERCEL) {
+      await saveToDb();
+    } else {
+      try {
+        await fs.mkdir(UPLOAD_DIR, { recursive: true });
+        await fs.writeFile(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, photoPath), clean);
+      } catch {
+        await saveToDb();
+      }
+    }
   }
 
   const id = `lpr-${crypto.randomBytes(5).toString("hex")}`;

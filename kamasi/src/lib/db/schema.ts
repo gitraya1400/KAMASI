@@ -476,6 +476,13 @@ CREATE TABLE IF NOT EXISTS uji_emas_klausa (
   dilabeli_oleh TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS laporan_foto (
+  photo_path TEXT PRIMARY KEY,
+  mime_type TEXT NOT NULL,
+  bytes BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS audit_logs (
   id BIGSERIAL PRIMARY KEY,
   actor_email TEXT NOT NULL,
