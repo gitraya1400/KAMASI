@@ -8,7 +8,8 @@ import { writeAudit } from "@/lib/ops/audit";
 import type { AffectedArea } from "@/lib/ops/queue";
 
 export interface AlertEventInput {
-  sourceType: "VEN" | "VONA" | "LEVEL_CHANGE" | "QUAKE" | "GROUNDMOVE" | "SIMULATED";
+  /** VAR = laporan aktivitas dengan teks rekomendasi yang berubah dari laporan sebelumnya */
+  sourceType: "VEN" | "VONA" | "LEVEL_CHANGE" | "VAR" | "QUAKE" | "GROUNDMOVE" | "SIMULATED";
   sourceId: string;
   volcanoCode?: string | null;
   kabName?: string | null;
@@ -75,6 +76,37 @@ export function kejadianTerlaluLama(
   return Number.isFinite(t) && nowMs - t > batasJam * 3_600_000;
 }
 
+/**
+ * Kejadian satu tarikan diproses dari yang paling lama ke yang terbaru, agar lembar yang tersisa aktif berasal dari
+ * kejadian terbaru (API mengirim terbaru dulu; 12 Des 2026 lembar aktif Semeru tertinggal di erupsi 11 Des 19.30
+ * padahal ada 7 erupsi sesudahnya). Waktu yang tidak terbaca diletakkan di akhir.
+ */
+export function urutkanKejadian<T extends { kejadianAt?: string | null }>(items: T[]): T[] {
+  const waktu = (x: T) => {
+    const t = x.kejadianAt ? Date.parse(x.kejadianAt) : Number.NaN;
+    return Number.isFinite(t) ? t : Number.POSITIVE_INFINITY;
+  };
+  return [...items].sort((a, b) => {
+    const ta = waktu(a);
+    const tb = waktu(b);
+    return ta === tb ? 0 : ta < tb ? -1 : 1;
+  });
+}
+
+/**
+ * Laporan aktivitas (VAR) baru dianggap membawa rekomendasi baru bila nomornya berbeda, tidak lebih lama dari
+ * laporan sebelumnya, dan teks rekomendasinya berubah. Tanpa laporan pembanding (DB kosong) tidak dianggap berubah.
+ */
+export function rekomendasiVarBerubah(
+  sebelumnya: { noticenumber: string; tanggal: string | null; rekomendasi: string | null } | undefined,
+  baru: { noticenumber: string; tanggal: string | null; rekomendasi: string | null }
+): boolean {
+  if (!sebelumnya || sebelumnya.noticenumber === baru.noticenumber) return false;
+  if (sebelumnya.tanggal && baru.tanggal && baru.tanggal < sebelumnya.tanggal) return false;
+  const teks = normTeks(baru.rekomendasi);
+  return teks.length > 0 && teks !== normTeks(sebelumnya.rekomendasi);
+}
+
 function hazardOf(sourceType: AlertEventInput["sourceType"]): Hazard {
   if (sourceType === "GROUNDMOVE") return "GROUNDMOVE";
   if (sourceType === "QUAKE") return "QUAKE";
@@ -82,8 +114,43 @@ function hazardOf(sourceType: AlertEventInput["sourceType"]): Hazard {
 }
 
 /**
- * Pemetaan wilayah (diuji lewat M2): gunung api → kecamatan yang berada di zona KRB gunung tsb;
- * gerakan tanah/gempa → kecamatan yang disebut, atau seluruh kecamatan di kabupaten yang disebut.
+ * Cadangan wilayah gunung api yang tidak punya data KRB dari MAGMA (12 Des 2026: Dukono, Lewotobi Laki-laki,
+ * Sangeangapi, Tambora): kecamatan yang pusat penduduknya dalam radius ini dari kawah. Bila tidak ada,
+ * satu kecamatan terdekat dalam RADIUS_CADANGAN_MAKS_KM. Aturan operasional tim (ESTIMASI), bukan peta KRB:
+ * tujuannya agar lembar tetap sampai ke BPBD setempat. Skor paparan kecamatan ini 0 karena data KRB-nya tidak ada.
+ */
+export const RADIUS_CADANGAN_GUNUNG_KM = 20;
+export const RADIUS_CADANGAN_MAKS_KM = 50;
+
+/** Dasar penentuan wilayah: zona KRB MAGMA, atau radius cadangan dari kawah (ESTIMASI). */
+export type WilayahTerdampak = AffectedArea & { dasar?: "krb" | "radius" };
+
+/** Teks rekomendasi disamakan sebelum dibandingkan: huruf kecil, spasi dan baris baru beruntun jadi satu spasi. */
+export function normTeks(teks: string | null | undefined): string {
+  return (teks ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Lembar aktif gunung yang sama masih berlaku untuk kejadian baru bila tingkat aktivitas dan teks rekomendasinya
+ * sama, dan keduanya bukan simulasi. Erupsi berulang (Semeru: 8 VEN dalam 15 jam, teks identik) lalu dicatat pada
+ * lembar itu, tanpa lembar dan pengiriman baru, agar T1/T2 yang sudah diisi Pemda tidak hilang.
+ * Simulasi selalu membuat lembar baru (demo membutuhkan T0 baru).
+ */
+export function lembarMasihBerlaku(
+  aktif: { id: string; status_level: number | null; official_text: string; is_simulation: boolean } | null,
+  level: number | null,
+  teksResmi: string,
+  isSimulation: boolean
+): string | null {
+  if (!aktif || isSimulation || aktif.is_simulation) return null;
+  if ((aktif.status_level ?? null) !== level) return null;
+  return normTeks(aktif.official_text) === normTeks(teksResmi) ? aktif.id : null;
+}
+
+/**
+ * Pemetaan wilayah (diuji lewat M2): gunung api → kecamatan yang berada di zona KRB gunung tsb (cadangan: radius
+ * dari kawah, lihat RADIUS_CADANGAN_GUNUNG_KM); gerakan tanah/gempa → kecamatan yang disebut, atau seluruh
+ * kecamatan di kabupaten yang disebut.
  */
 export async function deriveAffectedAreas(
   db: DbExecutor,
@@ -93,9 +160,10 @@ export async function deriveAffectedAreas(
   kecCodes: string[] = [],
   kecName: string | null = null,
   extra: { provName?: string | null; episenter?: AlertEventInput["episenter"] } = {}
-): Promise<AffectedArea[]> {
+): Promise<WilayahTerdampak[]> {
   type Row = { kec_code: string; kec_name: string; kab_code: string; kab_name: string };
   let rows: Row[] = [];
+  let dasar: WilayahTerdampak["dasar"];
   if (kecCodes.length > 0) {
     rows = await db.query("SELECT kec_code, kec_name, kab_code, kab_name FROM wilayah_paparan WHERE kec_code = ANY($1::text[])", [kecCodes]);
   } else if (hazard === "VOLCANO" && volcanoCode) {
@@ -104,6 +172,28 @@ export async function deriveAffectedAreas(
         WHERE volcano_code = $1 AND (pop_krb_iii + pop_krb_ii + pop_krb_i) > 0 ORDER BY kec_code`,
       [volcanoCode]
     );
+    dasar = "krb";
+    if (rows.length === 0) {
+      // Tanpa data KRB: radius cadangan dari kawah, lalu satu kecamatan terdekat (ESTIMASI)
+      dasar = "radius";
+      rows = await db.query(
+        `SELECT w.kec_code, w.kec_name, w.kab_code, w.kab_name
+           FROM wilayah_paparan w JOIN volcanoes v ON v.code = $1
+          WHERE ST_DWithin(w.geom::geography, v.geom::geography, $2)
+          ORDER BY w.kec_code`,
+        [volcanoCode, RADIUS_CADANGAN_GUNUNG_KM * 1000]
+      );
+      if (rows.length === 0) {
+        rows = await db.query(
+          `SELECT w.kec_code, w.kec_name, w.kab_code, w.kab_name
+             FROM wilayah_paparan w JOIN volcanoes v ON v.code = $1
+            WHERE ST_DWithin(w.geom::geography, v.geom::geography, $2)
+            ORDER BY ST_Distance(w.geom::geography, v.geom::geography)
+            LIMIT 1`,
+          [volcanoCode, RADIUS_CADANGAN_MAKS_KM * 1000]
+        );
+      }
+    }
   } else if (hazard === "QUAKE" && extra.episenter) {
     const { lat, lon, magnitude } = extra.episenter;
     rows = await db.query(
@@ -136,9 +226,9 @@ export async function deriveAffectedAreas(
     }
   }
 
-  const byKab = new Map<string, AffectedArea>();
+  const byKab = new Map<string, WilayahTerdampak>();
   for (const r of rows) {
-    const area = byKab.get(r.kab_code) ?? { kab_code: r.kab_code, kab_name: r.kab_name, kec_codes: [] };
+    const area: WilayahTerdampak = byKab.get(r.kab_code) ?? { kab_code: r.kab_code, kab_name: r.kab_name, kec_codes: [], ...(dasar ? { dasar } : {}) };
     area.kec_codes.push(r.kec_code);
     byKab.set(r.kab_code, area);
   }
@@ -196,6 +286,8 @@ export async function recordAndDispatchAlert(input: AlertEventInput): Promise<{
   created: boolean;
   eventId: string;
   lembarId: string | null;
+  /** false bila kejadian dicatat pada lembar aktif yang masih berlaku (tanpa lembar dan pengiriman baru) */
+  lembarBaru: boolean;
   dispatchesCreated: number;
 }> {
   const db = await ensureDatabaseReady();
@@ -204,19 +296,13 @@ export async function recordAndDispatchAlert(input: AlertEventInput): Promise<{
     "SELECT id FROM alert_events WHERE source_type = $1 AND source_id = $2",
     [input.sourceType, input.sourceId]
   );
-  if (existing) return { created: false, eventId: existing.id, lembarId: null, dispatchesCreated: 0 };
+  if (existing) return { created: false, eventId: existing.id, lembarId: null, lembarBaru: false, dispatchesCreated: 0 };
 
   const eventId = `evt-${crypto.randomBytes(6).toString("hex")}`;
   const now = new Date().toISOString();
-  await db.execute(
-    `INSERT INTO alert_events (id, source_type, source_id, volcano_code, kab_name, title, summary, share_url, is_simulation, detected_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-    [eventId, input.sourceType, input.sourceId, input.volcanoCode ?? null, input.kabName ?? null, input.title, input.summary,
-      input.shareUrl ?? null, Boolean(input.isSimulation), now]
-  );
-
   const hazard = hazardOf(input.sourceType);
   const officialText = (input.officialText || "").trim();
+  const isSimulation = Boolean(input.isSimulation);
   let level = input.statusLevel ?? null;
   if (hazard === "VOLCANO" && level === null && input.volcanoCode) {
     const v = await db.queryOne<{ status_level: number }>("SELECT status_level FROM volcanoes WHERE code = $1", [input.volcanoCode]);
@@ -225,68 +311,133 @@ export async function recordAndDispatchAlert(input: AlertEventInput): Promise<{
   // Tanpa teks rekomendasi resmi tidak ada lembar (guide 7.2 aturan 3). VONA untuk penerbangan, bukan untuk pemda.
   const eligible =
     officialText.length > 0 && input.sourceType !== "VONA" && (hazard !== "VOLCANO" || (level ?? 2) >= 2);
+  // Gunung turun ke Normal: lembar aktifnya berakhir, sehingga antrean, pengingat, dan eskalasinya berhenti
+  const turunKeNormal =
+    input.sourceType === "LEVEL_CHANGE" && Boolean(input.volcanoCode) && level !== null && level < 2 && !isSimulation;
 
-  let lembarId: string | null = null;
-  let dispatchesCreated = 0;
+  const areas = eligible
+    ? await deriveAffectedAreas(db, hazard, input.volcanoCode ?? null, input.kabName ?? null, input.kecCodes, input.kecName ?? null, {
+        provName: input.provName ?? null,
+        episenter: input.episenter ?? null,
+      })
+    : [];
+  const statusLabel = hazard === "VOLCANO" ? statusTextFromLevel(level ?? 2) : hazard === "GROUNDMOVE" ? "Rekomendasi gerakan tanah" : "Kajian gempa";
+  const sourceType =
+    input.sourceType === "SIMULATED" ? "SIMULASI" : input.sourceType === "LEVEL_CHANGE" ? "VAR" : input.sourceType;
 
-  if (eligible) {
-    const areas = await deriveAffectedAreas(db, hazard, input.volcanoCode ?? null, input.kabName ?? null, input.kecCodes, input.kecName ?? null, {
-      provName: input.provName ?? null,
-      episenter: input.episenter ?? null,
-    });
-    const ext = extractRecommendationActions(officialText, level, hazard);
-    lembarId = `lmb-${crypto.randomBytes(4).toString("hex")}`;
-    const statusLabel = hazard === "VOLCANO" ? statusTextFromLevel(level ?? 2) : hazard === "GROUNDMOVE" ? "Rekomendasi gerakan tanah" : "Kajian gempa";
-    const sourceType = input.sourceType === "SIMULATED" ? "SIMULASI" : input.sourceType === "LEVEL_CHANGE" ? "VAR" : input.sourceType;
+  // Kejadian, lembar, pengiriman, dan audit disimpan dalam satu transaksi. Bila gagal, tidak ada yang tercatat,
+  // sehingga kejadian yang sama diproses ulang pada polling berikutnya (tidak hilang).
+  const hasil = await db.withTransaction(async (tx) => {
+    const sudah = await tx.queryOne<{ id: string }>(
+      "SELECT id FROM alert_events WHERE source_type = $1 AND source_id = $2",
+      [input.sourceType, input.sourceId]
+    );
+    if (sudah) return { sudahAda: true as const, eventId: sudah.id };
 
-    await db.withTransaction(async (tx) => {
-      // Rekomendasi terbaru untuk gunung yang sama menggantikan lembar sebelumnya
+    let lembarId: string | null = null;
+    let lembarBaru = false;
+    let dispatchesCreated = 0;
+    let berakhir: string[] = [];
+
+    if (eligible) {
       if (hazard === "VOLCANO" && input.volcanoCode) {
+        const aktif = await tx.queryOne<{ id: string; status_level: number | null; official_text: string; is_simulation: boolean }>(
+          `SELECT id, status_level, official_text, is_simulation FROM lembar_rekomendasi
+            WHERE is_active = TRUE AND hazard_type = 'VOLCANO' AND volcano_code = $1
+            ORDER BY t0_issued_at DESC LIMIT 1`,
+          [input.volcanoCode]
+        );
+        lembarId = lembarMasihBerlaku(aktif ?? null, level, officialText, isSimulation);
+      }
+      if (!lembarId) {
+        lembarId = `lmb-${crypto.randomBytes(4).toString("hex")}`;
+        lembarBaru = true;
+        // Rekomendasi yang berubah untuk gunung yang sama menggantikan lembar sebelumnya
+        if (hazard === "VOLCANO" && input.volcanoCode) {
+          await tx.execute(
+            `UPDATE lembar_rekomendasi SET is_active = FALSE, berlaku_sampai = $2
+              WHERE is_active = TRUE AND hazard_type = 'VOLCANO' AND volcano_code = $1`,
+            [input.volcanoCode, now]
+          );
+        }
+        const ext = extractRecommendationActions(officialText, level, hazard);
         await tx.execute(
-          `UPDATE lembar_rekomendasi SET is_active = FALSE, berlaku_sampai = $2
-            WHERE is_active = TRUE AND hazard_type = 'VOLCANO' AND volcano_code = $1`,
-          [input.volcanoCode, now]
+          `INSERT INTO lembar_rekomendasi (
+             id, source_type, source_id, hazard_type, volcano_code, title, status_label, status_level,
+             official_text, official_number, official_share_url, extracted_actions, affected_areas,
+             t0_issued_at, berlaku_sampai, is_active, is_simulation
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13::jsonb, $14, NULL, TRUE, $15)`,
+          [lembarId, sourceType, input.sourceId, hazard, input.volcanoCode ?? null, input.title, statusLabel, level,
+            officialText, input.officialNumber ?? null, input.shareUrl ?? null, JSON.stringify(ext.actions), JSON.stringify(areas),
+            now, isSimulation]
         );
       }
-      await tx.execute(
-        `INSERT INTO lembar_rekomendasi (
-           id, source_type, source_id, hazard_type, volcano_code, title, status_label, status_level,
-           official_text, official_number, official_share_url, extracted_actions, affected_areas,
-           t0_issued_at, berlaku_sampai, is_active, is_simulation
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13::jsonb, $14, NULL, TRUE, $15)`,
-        [lembarId, sourceType, input.sourceId, hazard, input.volcanoCode ?? null, input.title, statusLabel, level,
-          officialText, input.officialNumber ?? null, input.shareUrl ?? null, JSON.stringify(ext.actions), JSON.stringify(areas),
-          now, Boolean(input.isSimulation)]
-      );
-      dispatchesCreated = await dispatchLembar(tx, lembarId!, hazard, areas, now, Boolean(input.isSimulation));
-      await writeAudit(tx, SYSTEM_ACTOR, "LEMBAR_TERBIT", "lembar_rekomendasi", lembarId!, null, {
+    } else if (turunKeNormal) {
+      berakhir = (
+        await tx.query<{ id: string }>(
+          `UPDATE lembar_rekomendasi SET is_active = FALSE, berlaku_sampai = $2
+            WHERE is_active = TRUE AND hazard_type = 'VOLCANO' AND volcano_code = $1 AND is_simulation = FALSE
+          RETURNING id`,
+          [input.volcanoCode, now]
+        )
+      ).map((r) => r.id);
+    }
+
+    await tx.execute(
+      `INSERT INTO alert_events (id, source_type, source_id, volcano_code, kab_name, title, summary, share_url, is_simulation, detected_at, lembar_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [eventId, input.sourceType, input.sourceId, input.volcanoCode ?? null, input.kabName ?? null, input.title, input.summary,
+        input.shareUrl ?? null, isSimulation, now, lembarId]
+    );
+
+    if (lembarBaru && lembarId) {
+      dispatchesCreated = await dispatchLembar(tx, lembarId, hazard, areas, now, isSimulation);
+      await writeAudit(tx, SYSTEM_ACTOR, "LEMBAR_TERBIT", "lembar_rekomendasi", lembarId, null, {
         sumber: sourceType,
         wilayah: areas.map((a) => a.kab_name),
+        dasar_wilayah: areas.some((a) => a.dasar === "radius") ? `radius ${RADIUS_CADANGAN_GUNUNG_KM} km dari kawah (ESTIMASI)` : undefined,
         pengiriman: dispatchesCreated,
-        simulasi: Boolean(input.isSimulation),
+        simulasi: isSimulation,
       });
-    });
+    }
+    for (const id of berakhir) {
+      await writeAudit(tx, SYSTEM_ACTOR, "LEMBAR_BERAKHIR", "lembar_rekomendasi", id, { aktif: true }, {
+        aktif: false,
+        alasan: `G. ${input.volcanoCode}: tingkat aktivitas turun ke ${statusTextFromLevel(level ?? 1)}`,
+      });
+    }
+    return { sudahAda: false as const, lembarId, lembarBaru, dispatchesCreated, berakhir };
+  });
 
+  if (hasil.sudahAda) return { created: false, eventId: hasil.eventId, lembarId: null, lembarBaru: false, dispatchesCreated: 0 };
+  const { lembarId, lembarBaru, dispatchesCreated, berakhir } = hasil;
+
+  if (lembarBaru) {
     emitPipelineEvent("lembar_created", {
       lembarId,
       title: input.title,
       volcanoCode: input.volcanoCode ?? null,
       dispatchesCreated,
-      isSimulation: Boolean(input.isSimulation),
+      isSimulation,
     });
+  }
+  if (berakhir.length > 0) {
+    // Event yang sama dengan reset demo: halaman memuat ulang daftar lembar
+    emitPipelineEvent("lembar_created", { berakhir, volcanoCode: input.volcanoCode ?? null });
   }
 
   emitPipelineEvent("new_alert", {
     eventId,
     lembarId,
+    lembarBaru,
     sourceType: input.sourceType,
     volcanoCode: input.volcanoCode ?? null,
     title: input.title,
-    isSimulation: Boolean(input.isSimulation),
+    isSimulation,
     dispatchesCreated,
   });
 
-  return { created: true, eventId, lembarId, dispatchesCreated };
+  return { created: true, eventId, lembarId, lembarBaru, dispatchesCreated };
 }
 
 export async function recordVolcanoLevelChanges(
@@ -314,7 +465,7 @@ export async function recordVolcanoLevelChanges(
       [v.code, prev, v.statusLevel, v.statusText, v.sinceDate, now]
     );
     const latestVar = await db.queryOne<{ noticenumber: string; rekomendasi: string | null; share_url: string | null }>(
-      "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = $1 ORDER BY tanggal DESC LIMIT 1",
+      "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = $1 ORDER BY tanggal DESC NULLS LAST, fetched_at DESC LIMIT 1",
       [v.code]
     );
     await recordAndDispatchAlert({
@@ -343,7 +494,7 @@ export async function triggerSimulatedLembarDispatch(params: {
 }): Promise<{ eventId: string; lembarId: string | null; dispatchesCreated: number }> {
   const db = await ensureDatabaseReady();
   const latestVar = await db.queryOne<{ noticenumber: string; rekomendasi: string | null; share_url: string | null }>(
-    "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = $1 ORDER BY tanggal DESC LIMIT 1",
+    "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = $1 ORDER BY tanggal DESC NULLS LAST, fetched_at DESC LIMIT 1",
     [params.volcanoCode]
   );
   const text = params.officialText?.trim() || latestVar?.rekomendasi || "";

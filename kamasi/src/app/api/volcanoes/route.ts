@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     }
     const [latestVar, recentVens, recentVonas, recentPress, visuals] = await Promise.all([
       db.queryOne<Record<string, unknown>>(
-        "SELECT * FROM var_reports WHERE volcano_code = $1 ORDER BY tanggal DESC LIMIT 1",
+        "SELECT * FROM var_reports WHERE volcano_code = $1 ORDER BY tanggal DESC NULLS LAST, fetched_at DESC LIMIT 1",
         [code]
       ),
       db.query("SELECT * FROM vens WHERE volcano_code = $1 ORDER BY occurred_at DESC LIMIT 5", [code]),
@@ -60,7 +60,7 @@ export async function GET(req: Request) {
     FROM volcanoes v
     -- Hanya VAR terbaru per gunung (var_reports menyimpan riwayat; join biasa menggandakan baris)
     LEFT JOIN LATERAL (
-      SELECT * FROM var_reports r WHERE r.volcano_code = v.code ORDER BY r.tanggal DESC LIMIT 1
+      SELECT * FROM var_reports r WHERE r.volcano_code = v.code ORDER BY r.tanggal DESC NULLS LAST, r.fetched_at DESC LIMIT 1
     ) vr ON TRUE
   `;
   if (region === "sumbar") {

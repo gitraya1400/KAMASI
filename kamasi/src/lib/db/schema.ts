@@ -514,4 +514,16 @@ CREATE INDEX IF NOT EXISTS idx_penugasan_relawan ON penugasan (relawan_id);
 
 -- Migrasi ringan untuk basis data yang dibuat sebelum kolom ini ada
 ALTER TABLE tugas_relawan ADD COLUMN IF NOT EXISTS zona_sumber TEXT CHECK (zona_sumber IN ('magma', 'estimasi'));
+
+-- Kejadian ditautkan ke lembar yang menampungnya (lembar baru, atau lembar aktif yang masih berlaku untuk
+-- erupsi berulang dengan teks rekomendasi sama)
+ALTER TABLE alert_events ADD COLUMN IF NOT EXISTS lembar_id TEXT REFERENCES lembar_rekomendasi(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_alert_events_lembar ON alert_events (lembar_id);
+-- Satu kejadian sumber hanya dicatat sekali. Dibuat hanya bila belum ada duplikat, agar basis data lama tetap bisa dibuka.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM alert_events GROUP BY source_type, source_id HAVING COUNT(*) > 1) THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_alert_events_sumber ON alert_events (source_type, source_id);
+  END IF;
+END $$;
 `;

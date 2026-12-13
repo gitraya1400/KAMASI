@@ -1,14 +1,16 @@
 import crypto from "node:crypto";
-import { ensureDatabaseReady } from "@/lib/db";
+import { ensureDatabaseReady, parseJsonField, type DbExecutor } from "@/lib/db";
 import { statusTextFromLevel } from "@/lib/siagaops/status";
 import { getServerConfig } from "@/lib/env";
 import { fetchMagmaV2 } from "@/lib/magma/client";
-import { parseCapFeedXml } from "@/lib/pipeline/capParser";
+import { entriPemicu, parseCapFeedXml } from "@/lib/pipeline/capParser";
 import { emitPipelineEvent } from "@/lib/pipeline/bus";
 import {
   kejadianTerlaluLama,
   recordAndDispatchAlert,
   recordVolcanoLevelChanges,
+  rekomendasiVarBerubah,
+  urutkanKejadian,
 } from "@/lib/pipeline/changeDetector";
 import { stripHtmlToText } from "@/lib/security";
 
@@ -106,6 +108,23 @@ async function executeCapPoll(): Promise<JobRunResult> {
     const xml = await resp.text();
     const parsed = parseCapFeedXml(xml);
 
+    // Pembanding: daftar entri pada bacaan feed sebelumnya (disimpan di kv_cache)
+    const prevRow = await db.queryOne<{ payload_json: unknown }>(
+      "SELECT payload_json FROM kv_cache WHERE cache_key = 'cap_feed_xml'"
+    );
+    const prevUrn = parseJsonField<{ urnIds?: unknown }>(prevRow?.payload_json, {}).urnIds;
+    const urnSebelumnya = Array.isArray(prevUrn) ? new Set(prevUrn.map(String)) : null;
+    const idDi = (kind: "VEN" | "VONA") => parsed.entries.filter((e) => e.kind === kind).map((e) => e.externalId);
+    const sudahDiDb = new Set<string>([
+      ...(await db.query<{ id: string }>("SELECT id FROM vens WHERE id = ANY($1::text[])", [idDi("VEN")])).map((r) => r.id),
+      ...(
+        await db.query<{ noticenumber: string }>("SELECT noticenumber FROM vonas WHERE noticenumber = ANY($1::text[])", [
+          idDi("VONA"),
+        ])
+      ).map((r) => r.noticenumber),
+    ]);
+    const unseenCount = entriPemicu(parsed.entries, urnSebelumnya, sudahDiDb).length;
+
     await db.execute(
       `
       INSERT INTO kv_cache (cache_key, payload_json, fetched_at)
@@ -119,23 +138,11 @@ async function executeCapPoll(): Promise<JobRunResult> {
           feedUpdated: parsed.feedUpdated,
           entryCount: parsed.entries.length,
           latestEntries: parsed.entries.slice(0, 5),
+          urnIds: parsed.entries.map((e) => e.urnId),
         }),
         ranAt,
       ]
     );
-
-    let unseenCount = 0;
-    for (const entry of parsed.entries) {
-      if (entry.kind === "VEN") {
-        const hit = await db.queryOne("SELECT id FROM vens WHERE id = $1", [entry.externalId]);
-        if (!hit) unseenCount += 1;
-      } else if (entry.kind === "VONA") {
-        const hit = await db.queryOne("SELECT uuid FROM vonas WHERE noticenumber = $1", [
-          entry.externalId,
-        ]);
-        if (!hit) unseenCount += 1;
-      }
-    }
 
     await updateJobState(
       "cap_poll",
@@ -207,22 +214,11 @@ async function executeIngestLatest(): Promise<JobRunResult> {
       logRawProvenance("/api/v2/ground-movement?page=1", "gm_page1", gmResp),
     ]);
 
-    const existingVenIds = new Set(
-      (await db.query<{ id: string }>("SELECT id FROM vens")).map((r) => r.id)
-    );
-    const existingVonaIds = new Set(
-      (await db.query<{ uuid: string }>("SELECT uuid FROM vonas")).map((r) => r.uuid)
-    );
-    const existingQuakeIds = new Set(
-      (await db.query<{ id: string }>("SELECT id FROM quake_studies")).map((r) => r.id)
-    );
-    const existingGmIds = new Set(
-      (await db.query<{ id: string }>("SELECT id FROM ground_movements")).map((r) => r.id)
-    );
-
     let processed = 0;
     let alertsCreated = 0;
-    // kejadianAt: waktu kejadian menurut sumber, untuk menyaring riwayat lama (lihat kejadianTerlaluLama)
+    // Semua entri halaman 1 diteruskan; recordAndDispatchAlert menyaring yang sudah tercatat di alert_events.
+    // (Dulu "baru" = belum ada di tabel sumber: bila proses terhenti setelah data tersimpan, kejadiannya hilang.)
+    // kejadianAt: waktu kejadian menurut sumber, untuk urutan proses dan menyaring riwayat lama (kejadianTerlaluLama)
     const pendingAlerts: Array<Parameters<typeof recordAndDispatchAlert>[0] & { kejadianAt?: string | null }> = [];
 
     await db.withTransaction(async (tx) => {
@@ -270,18 +266,16 @@ async function executeIngestLatest(): Promise<JobRunResult> {
           ]
         );
         processed += 1;
-        if (!existingVenIds.has(id)) {
-          pendingAlerts.push({
-            sourceType: "VEN",
-            sourceId: id,
-            kejadianAt: String(e.iso_datetime || e.local_datetime || ranAt),
-            volcanoCode: codeGa,
-            title: `Erupsi G. ${name} (${e.local_datetime || "-"})`,
-            summary: visualText.slice(0, 220),
-            officialText: stripHtmlToText(e.rekomendasi as string),
-            shareUrl: share.url ?? null,
-          });
-        }
+        pendingAlerts.push({
+          sourceType: "VEN",
+          sourceId: id,
+          kejadianAt: String(e.iso_datetime || e.local_datetime || ranAt),
+          volcanoCode: codeGa,
+          title: `Erupsi G. ${name} (${e.local_datetime || "-"})`,
+          summary: visualText.slice(0, 220),
+          officialText: stripHtmlToText(e.rekomendasi as string),
+          shareUrl: share.url ?? null,
+        });
       }
 
       for (const vn of vonaResp.data ?? []) {
@@ -329,16 +323,15 @@ async function executeIngestLatest(): Promise<JobRunResult> {
           ]
         );
         processed += 1;
-        if (!existingVonaIds.has(uuid)) {
-          pendingAlerts.push({
-            sourceType: "VONA",
-            sourceId: uuid,
-            volcanoCode: codeId,
-            title: `VONA ${volName} [${vn.cu_code || "-"}]`,
-            summary: desc.slice(0, 220),
-            shareUrl: share.url ?? null,
-          });
-        }
+        pendingAlerts.push({
+          sourceType: "VONA",
+          sourceId: uuid,
+          kejadianAt: vn.issued_utc ? String(vn.issued_utc) : null,
+          volcanoCode: codeId,
+          title: `VONA ${volName} [${vn.cu_code || "-"}]`,
+          summary: desc.slice(0, 220),
+          shareUrl: share.url ?? null,
+        });
       }
 
       for (const q of quakeResp.data ?? []) {
@@ -402,7 +395,7 @@ async function executeIngestLatest(): Promise<JobRunResult> {
         const qLat = typeof q.latitude === "number" ? q.latitude : null;
         const qLon = typeof q.longitude === "number" ? q.longitude : null;
         // Seluruh Indonesia: wilayah terdampak = kecamatan dalam radius menurut magnitudo (radiusGempaKm)
-        if (!existingQuakeIds.has(id) && qLat !== null && qLon !== null) {
+        if (qLat !== null && qLon !== null) {
           pendingAlerts.push({
             sourceType: "QUAKE",
             sourceId: id,
@@ -468,26 +461,29 @@ async function executeIngestLatest(): Promise<JobRunResult> {
           ]
         );
         processed += 1;
-        if (!existingGmIds.has(id)) {
-          pendingAlerts.push({
-            sourceType: "GROUNDMOVE",
-            sourceId: id,
-            kejadianAt: gm.local_datetime ? `${String(gm.local_datetime).replace(" ", "T")}+07:00` : null,
-            kabName: kab,
-            provName: prov,
-            title: `Gerakan tanah: ${String(gm.judul).slice(0, 110)}`,
-            summary: `${gm.kecamatan || "-"}, ${kab || "-"}`,
-            officialText: stripHtmlToText(gm.rekomendasi as string),
-            kecName: gm.kecamatan ? String(gm.kecamatan) : null,
-            shareUrl: share.url ?? null,
-          });
-        }
+        pendingAlerts.push({
+          sourceType: "GROUNDMOVE",
+          sourceId: id,
+          // iso_datetime (UTC) bila ada; cadangan waktu lokal dianggap WIB (semua data 12 Des 2026 WIB)
+          kejadianAt: gm.iso_datetime
+            ? String(gm.iso_datetime)
+            : gm.local_datetime
+              ? `${String(gm.local_datetime).replace(" ", "T")}+07:00`
+              : null,
+          kabName: kab,
+          provName: prov,
+          title: `Gerakan tanah: ${String(gm.judul).slice(0, 110)}`,
+          summary: `${gm.kecamatan || "-"}, ${kab || "-"}`,
+          officialText: stripHtmlToText(gm.rekomendasi as string),
+          kecName: gm.kecamatan ? String(gm.kecamatan) : null,
+          shareUrl: share.url ?? null,
+        });
       }
     });
 
     let riwayatDilewati = 0;
     const nowMs = Date.now();
-    for (const { kejadianAt, ...pa } of pendingAlerts) {
+    for (const { kejadianAt, ...pa } of urutkanKejadian(pendingAlerts)) {
       // Data tetap tersimpan; hanya tidak dijadikan lembar/pengiriman baru
       if (kejadianTerlaluLama(pa.sourceType, kejadianAt, nowMs)) {
         riwayatDilewati += 1;
@@ -642,7 +638,21 @@ async function executeIngestStatus(): Promise<JobRunResult> {
       await upsertKv("statistics", stats);
     });
 
+    // Perubahan level: ambil VAR terbaru dulu (1 request) agar lembar memakai teks rekomendasi terkini, bukan VAR
+    // dari status lama yang tersimpan sampai ingest_var_ref berikutnya (tiap 60 menit). Bila gagal, VAR di DB dipakai.
+    let varBerubah: VarBerubah[] = [];
+    if (nextList.some((v) => prevMap.has(v.code) && prevMap.get(v.code) !== v.statusLevel)) {
+      try {
+        const varList = await fetchMagmaV2<Array<Record<string, unknown>>>("/api/v2/volcano/var");
+        await logRawProvenance("/api/v2/volcano/var", "var_all", varList);
+        varBerubah = await simpanVarList(db, varList, ranAt);
+      } catch (err) {
+        console.error("VAR terbaru gagal diambil saat perubahan level; memakai VAR tersimpan:", err);
+      }
+    }
     const alertsCreated = await recordVolcanoLevelChanges(prevMap, nextList);
+    // Gunung lain yang teks VAR-nya ikut berubah pada tarikan ini (yang barusan berganti level sudah tertampung)
+    await terbitkanVarBerubah(varBerubah);
     await updateJobState("ingest_status", "ok", `${nextList.length} gunung diperiksa, ${alertsCreated} perubahan level.`, true);
     emitPipelineEvent("sync_complete", { job: "ingest_status", processed: nextList.length, alertsCreated });
 
@@ -668,6 +678,111 @@ async function executeIngestStatus(): Promise<JobRunResult> {
       ranAt,
     };
   }
+}
+
+interface VarBerubah {
+  code: string;
+  name: string;
+  noticenumber: string;
+  tanggal: string | null;
+  rekomendasi: string;
+  shareUrl: string | null;
+}
+
+/**
+ * Menyimpan laporan aktivitas terbaru tiap gunung dan mengembalikan gunung yang teks rekomendasinya berubah
+ * dibanding laporan sebelumnya di DB (lihat rekomendasiVarBerubah).
+ */
+async function simpanVarList(db: DbExecutor, varList: Array<Record<string, unknown>>, ranAt: string): Promise<VarBerubah[]> {
+  const sebelumnya = new Map(
+    (
+      await db.query<{ volcano_code: string; noticenumber: string; tanggal: string | null; rekomendasi: string | null }>(
+        `SELECT DISTINCT ON (volcano_code) volcano_code, noticenumber, tanggal, rekomendasi
+           FROM var_reports ORDER BY volcano_code, tanggal DESC NULLS LAST, fetched_at DESC`
+      )
+    ).map((r) => [r.volcano_code, r])
+  );
+  const berubah: VarBerubah[] = [];
+
+  for (const item of varList) {
+    const ga = item.gunung_api as { code?: string; nama?: string } | undefined;
+    const lr = item.laporan_terakhir as Record<string, unknown> | undefined;
+    if (!ga?.code || !lr?.noticenumber) continue;
+    const vis = (lr.visual as { deskripsi?: string; lainnya?: string; foto?: string } | undefined) ?? {};
+    const klim = (lr.klimatologi as { deskripsi?: string } | undefined) ?? {};
+    const gmp = (lr.gempa as { deskripsi?: string[] } | undefined) ?? {};
+    const share = (item.share as { url?: string; photo?: string } | undefined) ?? {};
+    const noticenumber = String(lr.noticenumber);
+    const tanggal = lr.tanggal ? String(lr.tanggal) : null;
+    const rekomendasi = stripHtmlToText(lr.rekomendasi as string);
+    await db.execute(
+      `
+      INSERT INTO var_reports (
+        noticenumber, volcano_code, tanggal, author, visual_text, klimatologi_text,
+        gempa_json, rekomendasi, share_url, photo_url, raw_payload, fetched_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11::jsonb, $12)
+      ON CONFLICT (volcano_code, noticenumber) DO UPDATE SET
+        tanggal = EXCLUDED.tanggal,
+        author = EXCLUDED.author,
+        visual_text = EXCLUDED.visual_text,
+        klimatologi_text = EXCLUDED.klimatologi_text,
+        gempa_json = EXCLUDED.gempa_json,
+        rekomendasi = EXCLUDED.rekomendasi,
+        share_url = EXCLUDED.share_url,
+        photo_url = EXCLUDED.photo_url,
+        raw_payload = EXCLUDED.raw_payload,
+        fetched_at = EXCLUDED.fetched_at
+      `,
+      [
+        noticenumber,
+        ga.code,
+        tanggal,
+        lr.dibuat_oleh ? String(lr.dibuat_oleh) : null,
+        stripHtmlToText([vis.deskripsi, vis.lainnya].filter(Boolean).join(" ")),
+        stripHtmlToText(klim.deskripsi),
+        JSON.stringify(gmp.deskripsi ?? []),
+        rekomendasi,
+        share.url ?? null,
+        share.photo ?? vis.foto ?? null,
+        JSON.stringify(item),
+        ranAt,
+      ]
+    );
+    if (rekomendasiVarBerubah(sebelumnya.get(ga.code), { noticenumber, tanggal, rekomendasi })) {
+      berubah.push({ code: ga.code, name: ga.nama ?? ga.code, noticenumber, tanggal, rekomendasi, shareUrl: share.url ?? null });
+    }
+  }
+  return berubah;
+}
+
+/**
+ * Rekomendasi VAR yang berubah untuk gunung berstatus Waspada ke atas menjadi kejadian. Bila lembar aktif gunung itu
+ * sudah memuat teks dan tingkat yang sama (mis. sudah terbawa VEN), kejadian hanya dicatat pada lembar tersebut.
+ */
+async function terbitkanVarBerubah(berubah: VarBerubah[]): Promise<number> {
+  if (berubah.length === 0) return 0;
+  const db = await ensureDatabaseReady();
+  const level = new Map(
+    (await db.query<{ code: string; status_level: number }>("SELECT code, status_level FROM volcanoes WHERE code = ANY($1::text[])", [
+      berubah.map((b) => b.code),
+    ])).map((r) => [r.code, r.status_level])
+  );
+  let created = 0;
+  for (const v of berubah) {
+    if ((level.get(v.code) ?? 0) < 2) continue;
+    const res = await recordAndDispatchAlert({
+      sourceType: "VAR",
+      sourceId: `${v.code}-${v.noticenumber}`,
+      volcanoCode: v.code,
+      title: `G. ${v.name}: rekomendasi baru (laporan ${v.tanggal ?? "-"})`,
+      summary: `Teks rekomendasi pada laporan aktivitas G. ${v.name} berubah dari laporan sebelumnya.`,
+      officialText: v.rekomendasi,
+      officialNumber: v.noticenumber,
+      shareUrl: v.shareUrl,
+    });
+    if (res.created) created += 1;
+  }
+  return created;
 }
 
 async function executeIngestVarRef(): Promise<JobRunResult> {
@@ -701,48 +816,8 @@ async function executeIngestVarRef(): Promise<JobRunResult> {
       logRawProvenance("/api/v2/press-release?limit=25", "press_list", pressList),
     ]);
 
-    for (const item of varList) {
-      const ga = item.gunung_api as { code?: string } | undefined;
-      const lr = item.laporan_terakhir as Record<string, unknown> | undefined;
-      if (!ga?.code || !lr?.noticenumber) continue;
-      const vis = (lr.visual as { deskripsi?: string; lainnya?: string; foto?: string } | undefined) ?? {};
-      const klim = (lr.klimatologi as { deskripsi?: string } | undefined) ?? {};
-      const gmp = (lr.gempa as { deskripsi?: string[] } | undefined) ?? {};
-      const share = (item.share as { url?: string; photo?: string } | undefined) ?? {};
-      await db.execute(
-        `
-        INSERT INTO var_reports (
-          noticenumber, volcano_code, tanggal, author, visual_text, klimatologi_text,
-          gempa_json, rekomendasi, share_url, photo_url, raw_payload, fetched_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11::jsonb, $12)
-        ON CONFLICT (volcano_code, noticenumber) DO UPDATE SET
-          tanggal = EXCLUDED.tanggal,
-          author = EXCLUDED.author,
-          visual_text = EXCLUDED.visual_text,
-          klimatologi_text = EXCLUDED.klimatologi_text,
-          gempa_json = EXCLUDED.gempa_json,
-          rekomendasi = EXCLUDED.rekomendasi,
-          share_url = EXCLUDED.share_url,
-          photo_url = EXCLUDED.photo_url,
-          raw_payload = EXCLUDED.raw_payload,
-          fetched_at = EXCLUDED.fetched_at
-        `,
-        [
-          String(lr.noticenumber),
-          ga.code,
-          lr.tanggal ? String(lr.tanggal) : null,
-          lr.dibuat_oleh ? String(lr.dibuat_oleh) : null,
-          stripHtmlToText([vis.deskripsi, vis.lainnya].filter(Boolean).join(" ")),
-          stripHtmlToText(klim.deskripsi),
-          JSON.stringify(gmp.deskripsi ?? []),
-          stripHtmlToText(lr.rekomendasi as string),
-          share.url ?? null,
-          share.photo ?? vis.foto ?? null,
-          JSON.stringify(item),
-          ranAt,
-        ]
-      );
-    }
+    const varBerubah = await simpanVarList(db, varList, ranAt);
+    const alertsCreated = await terbitkanVarBerubah(varBerubah);
 
     for (const p of pressList.data ?? []) {
       const title = String(p.title ?? "");
@@ -853,16 +928,21 @@ async function executeIngestVarRef(): Promise<JobRunResult> {
     }
 
     const total = varList.length + (pressList.data?.length ?? 0);
-    await updateJobState("ingest_var_ref", "ok", `VAR (${varList.length}) & referensi disinkronkan.`, true);
-    emitPipelineEvent("sync_complete", { job: "ingest_var_ref", processed: total });
+    await updateJobState(
+      "ingest_var_ref",
+      "ok",
+      `VAR (${varList.length}) & referensi disinkronkan, ${varBerubah.length} rekomendasi berubah.`,
+      true
+    );
+    emitPipelineEvent("sync_complete", { job: "ingest_var_ref", processed: total, alertsCreated });
 
     return {
       job: "ingest_var_ref",
       ok: true,
       mode: "live",
       recordsProcessed: total,
-      alertsCreated: 0,
-      message: `ingest_var_ref selesai (${total} entri).`,
+      alertsCreated,
+      message: `ingest_var_ref selesai (${total} entri, ${varBerubah.length} rekomendasi berubah).`,
       ranAt,
     };
   } catch (err) {

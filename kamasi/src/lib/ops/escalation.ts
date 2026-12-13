@@ -1,9 +1,9 @@
 import { ensureDatabaseReady, type DbExecutor } from "@/lib/db";
 import { emitPipelineEvent } from "@/lib/pipeline/bus";
-import { loadOpsBoard, type OpsBoard } from "@/lib/ops/queue";
+import { loadOpsBoard, type OpsBoard, type QueueItem } from "@/lib/ops/queue";
 import { REMINDER_AT } from "@/lib/ops/tau";
 import { writeAudit } from "@/lib/ops/audit";
-import { BASE_PARAMS, lateness } from "@/lib/siagaops/score";
+import { BASE_PARAMS, lateness, TIER_RANK, type Tier } from "@/lib/siagaops/score";
 
 declare global {
   var __siagaLastScoreSnapshotAt: number | undefined;
@@ -36,6 +36,24 @@ export async function persistScoreSnapshot(db: DbExecutor, board: OpsBoard): Pro
 }
 
 /**
+ * Tingkat prioritas untuk satu pengiriman. Pengiriman kecamatan memakai tingkat kecamatan itu; pengiriman
+ * tingkat kabupaten (kec_code kosong) memakai tingkat tertinggi di antara kecamatan terdampak di kabupatennya,
+ * agar pengingat mengikuti ambang yang paling ketat. Tanpa kartu antrean: "rendah".
+ */
+export function tingkatPengiriman(
+  items: Pick<QueueItem, "lembarId" | "kecCode" | "kabCode" | "tier">[],
+  d: { lembar_id: string; kec_code: string | null; kab_code: string }
+): Tier {
+  let tier: Tier | null = null;
+  for (const it of items) {
+    if (it.lembarId !== d.lembar_id) continue;
+    const cocok = d.kec_code ? it.kecCode === d.kec_code : it.kabCode === d.kab_code;
+    if (cocok && (tier === null || TIER_RANK[it.tier] < TIER_RANK[tier])) tier = it.tier;
+  }
+  return tier ?? "rendah";
+}
+
+/**
  * Pengingat dan eskalasi otomatis (guide 7.5):
  * - pengingat saat L ≥ 0,25 (tingkat Tinggi) atau L ≥ 0,5 (lainnya), sekali per pengiriman;
  * - eskalasi ke kontak jenjang berikutnya saat L ≥ 1 dan belum ada T2.
@@ -50,27 +68,29 @@ export async function runEscalationSweep(): Promise<{ reminded: number; escalate
     let reminded = 0;
     let escalated = 0;
 
-    const tierByKey = new Map(board.items.map((i) => [i.key, i]));
     const pending = await db.query<{
       id: string;
       lembar_id: string;
       kec_code: string | null;
       kec_name: string | null;
+      kab_code: string;
+      kab_name: string;
       status: string;
       t0_at: string;
       tau_menit: number;
       pengingat_at: string | null;
       escalated_at: string | null;
     }>(
-      `SELECT p.id, p.lembar_id, p.kec_code, p.kec_name, p.status, p.t0_at, p.tau_menit, p.pengingat_at, p.escalated_at
+      `SELECT p.id, p.lembar_id, p.kec_code, p.kec_name, p.kab_code, p.kab_name, p.status, p.t0_at, p.tau_menit,
+              p.pengingat_at, p.escalated_at
          FROM pengiriman_konfirmasi p
          JOIN lembar_rekomendasi l ON l.id = p.lembar_id AND l.is_active = TRUE
         WHERE p.t2_action_at IS NULL AND p.t3_completed_at IS NULL`
     );
 
     for (const d of pending) {
-      const item = tierByKey.get(`${d.lembar_id}:${d.kec_code}`);
-      const tier = item?.tier ?? "rendah";
+      const tier = tingkatPengiriman(board.items, d);
+      const wilayah = d.kec_name ?? d.kab_name;
       const L = lateness(d.t0_at, null, d.tau_menit);
 
       const reminderFrac = tier === "tinggi" ? REMINDER_AT.tinggi : REMINDER_AT.lainnya;
@@ -83,7 +103,7 @@ export async function runEscalationSweep(): Promise<{ reminded: number; escalate
         if (n > 0) {
           reminded++;
           await writeAudit(db, SYSTEM_ACTOR, "PENGINGAT_OTOMATIS", "pengiriman_konfirmasi", d.id, null, {
-            kecamatan: d.kec_name,
+            wilayah,
             tingkat: tier,
             L: Number(L.toFixed(2)),
           });
@@ -102,7 +122,7 @@ export async function runEscalationSweep(): Promise<{ reminded: number; escalate
           escalated++;
           await writeAudit(db, SYSTEM_ACTOR, "ESKALASI_OTOMATIS", "pengiriman_konfirmasi", d.id, { status: d.status }, {
             status: "eskalasi",
-            kecamatan: d.kec_name,
+            wilayah,
             tau_menit: d.tau_menit,
           });
         }

@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kejadianTerlaluLama, radiusGempaKm } from "@/lib/pipeline/changeDetector";
+import {
+  kejadianTerlaluLama,
+  lembarMasihBerlaku,
+  normTeks,
+  radiusGempaKm,
+  rekomendasiVarBerubah,
+  urutkanKejadian,
+} from "@/lib/pipeline/changeDetector";
+import { entriPemicu, type CapFeedEntry } from "@/lib/pipeline/capParser";
 import { parseCsv } from "@/lib/db/gazetir";
 import { kunciGunung } from "@/lib/ops/zona";
 
@@ -54,4 +62,90 @@ test("nama gunung dari layanan zona MAGMA cocok dengan daftar gunung api", () =>
   assert.equal(kunciGunung("ILE BOLENG"), kunciGunung("Ili Boleng"));
   assert.equal(kunciGunung("LEWOTOLO"), kunciGunung("Ili Lewotolok"));
   assert.notEqual(kunciGunung("LEREBOLENG"), kunciGunung("Ili Boleng"));
+});
+
+// --- Pemicu CAP: entri lama di luar halaman 1 tidak memicu tarikan setiap menit ---------------------------------
+
+const cap = (kind: CapFeedEntry["kind"], id: string): CapFeedEntry => ({
+  urnId: `urn:magma:${kind.toLowerCase()}:${id}`,
+  kind,
+  externalId: id,
+  title: "",
+  updated: "",
+  linkHref: null,
+});
+
+test("CAP: bacaan pertama memicu tarikan untuk entri yang belum ada di DB", () => {
+  const feed = [cap("VEN", "a"), cap("VEN", "b"), cap("VONA", "2026SMR2337")];
+  const pemicu = entriPemicu(feed, null, new Set(["a"]));
+  assert.deepEqual(pemicu.map((e) => e.externalId), ["b", "2026SMR2337"]);
+});
+
+test("CAP: feed yang sama pada menit berikutnya tidak memicu lagi walau entrinya tetap tidak ada di DB", () => {
+  // 12 Des 2026: 50 entri, 20 di antaranya di luar halaman 1 VEN/VONA, terhitung "baru" tiap menit
+  const feed = Array.from({ length: 50 }, (_, i) => cap(i % 2 ? "VEN" : "VONA", `x${i}`));
+  const diDb = new Set(feed.slice(0, 30).map((e) => e.externalId));
+  assert.equal(entriPemicu(feed, null, diDb).length, 20);
+  assert.equal(entriPemicu(feed, new Set(feed.map((e) => e.urnId)), diDb).length, 0);
+});
+
+test("CAP: entri yang benar-benar baru tetap memicu; entri tak dikenal diabaikan", () => {
+  const lama = [cap("VEN", "a"), cap("VEN", "b")];
+  const baru = [cap("VEN", "c"), ...lama, cap("UNKNOWN", "lain")];
+  const pemicu = entriPemicu(baru, new Set(lama.map((e) => e.urnId)), new Set());
+  assert.deepEqual(pemicu.map((e) => e.externalId), ["c"]);
+});
+
+// --- Urutan proses kejadian -------------------------------------------------------------------------------------
+
+test("kejadian diproses dari yang paling lama; waktu tak terbaca di akhir, urutan asal dipertahankan", () => {
+  // Urutan API: terbaru dulu (VEN Semeru 12 Des 10.26 WIB, 06.37 WIB, 11 Des 19.30 WIB)
+  const urut = urutkanKejadian([
+    { id: "10.26", kejadianAt: "2026-12-12T03:26:00Z" },
+    { id: "tanpa-waktu-1", kejadianAt: null },
+    { id: "06.37", kejadianAt: "2026-12-11T23:37:00Z" },
+    { id: "tanpa-waktu-2", kejadianAt: "bukan tanggal" },
+    { id: "19.30", kejadianAt: "2026-12-11T19:30:00+07:00" },
+  ]);
+  assert.deepEqual(urut.map((x) => x.id), ["19.30", "06.37", "10.26", "tanpa-waktu-1", "tanpa-waktu-2"]);
+});
+
+// --- Erupsi berulang dengan teks sama tidak membuat lembar baru ---------------------------------------------------
+
+const TEKS_SMR = "Rekomendasi\n1. Tidak melakukan aktivitas apapun di sektor tenggara di sepanjang Besuk Kobokan, sejauh 13 km dari puncak.";
+
+test("normTeks: beda spasi, baris baru, dan huruf besar-kecil dianggap teks yang sama", () => {
+  assert.equal(normTeks("  Rekomendasi\r\n1.  Tidak  MELAKUKAN "), "rekomendasi 1. tidak melakukan");
+  assert.equal(normTeks(null), "");
+});
+
+test("lembar aktif dipakai ulang bila tingkat dan teks rekomendasi sama", () => {
+  const aktif = { id: "lmb-smr", status_level: 3, official_text: TEKS_SMR, is_simulation: false };
+  assert.equal(lembarMasihBerlaku(aktif, 3, TEKS_SMR.replace("\n", "\r\n  "), false), "lmb-smr");
+});
+
+test("lembar baru terbit bila tingkat atau teks berubah, tidak ada lembar aktif, atau melibatkan simulasi", () => {
+  const aktif = { id: "lmb-smr", status_level: 3, official_text: TEKS_SMR, is_simulation: false };
+  assert.equal(lembarMasihBerlaku(aktif, 4, TEKS_SMR, false), null); // Siaga → Awas
+  assert.equal(lembarMasihBerlaku(aktif, 3, TEKS_SMR.replace("13 km", "17 km"), false), null);
+  assert.equal(lembarMasihBerlaku(null, 3, TEKS_SMR, false), null);
+  assert.equal(lembarMasihBerlaku(aktif, 3, TEKS_SMR, true), null); // simulasi demo selalu T0 baru
+  assert.equal(lembarMasihBerlaku({ ...aktif, is_simulation: true }, 3, TEKS_SMR, false), null);
+});
+
+// --- Rekomendasi VAR yang berubah --------------------------------------------------------------------------------
+
+test("VAR: teks rekomendasi berubah pada laporan baru → dianggap rekomendasi baru", () => {
+  const lama = { noticenumber: "202612120600", tanggal: "2026-12-12", rekomendasi: "Radius 3 km dari kawah." };
+  assert.equal(rekomendasiVarBerubah(lama, { noticenumber: "202612121200", tanggal: "2026-12-12", rekomendasi: "Radius 5 km dari kawah." }), true);
+});
+
+test("VAR: tidak dianggap berubah bila tanpa pembanding, nomor sama, laporan lebih lama, teks sama, atau teks kosong", () => {
+  const lama = { noticenumber: "202612120600", tanggal: "2026-12-12", rekomendasi: "Radius 3 km dari kawah." };
+  const baru = (o: Partial<typeof lama>) => ({ ...lama, noticenumber: "202612121200", ...o });
+  assert.equal(rekomendasiVarBerubah(undefined, baru({ rekomendasi: "Radius 5 km." })), false);
+  assert.equal(rekomendasiVarBerubah(lama, { ...lama, rekomendasi: "Radius 5 km." }), false);
+  assert.equal(rekomendasiVarBerubah(lama, baru({ tanggal: "2026-12-11", rekomendasi: "Radius 5 km." })), false);
+  assert.equal(rekomendasiVarBerubah(lama, baru({ rekomendasi: "radius 3 km   dari kawah." })), false);
+  assert.equal(rekomendasiVarBerubah(lama, baru({ rekomendasi: "" })), false);
 });

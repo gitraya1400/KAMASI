@@ -23,6 +23,23 @@ function extractTag(block: string, tag: string): string {
 }
 
 /**
+ * Entri feed yang pantas memicu tarikan data: belum ada di bacaan feed sebelumnya dan belum tersimpan di DB.
+ * Feed memuat ±50 entri, sedangkan tarikan hanya mengambil halaman 1 VEN/VONA, jadi entri lama di luar halaman
+ * itu tidak pernah masuk DB. Tanpa pembanding bacaan sebelumnya, entri lama itu memicu tarikan setiap menit
+ * (polling live 12 Des 2026: "50 entri, 20 baru" terus-menerus, ±5.760 request/hari, melewati batas 4.500).
+ * `urnSebelumnya` null = belum ada bacaan sebelumnya (hanya disaring terhadap DB).
+ */
+export function entriPemicu(
+  entries: CapFeedEntry[],
+  urnSebelumnya: ReadonlySet<string> | null,
+  sudahDiDb: ReadonlySet<string>
+): CapFeedEntry[] {
+  return entries.filter(
+    (e) => e.kind !== "UNKNOWN" && !sudahDiDb.has(e.externalId) && !(urnSebelumnya?.has(e.urnId) ?? false)
+  );
+}
+
+/**
  * Mengurai Atom XML dari GET /api/public/cap/feed tanpa dependensi XML eksternal.
  */
 export function parseCapFeedXml(xml: string): {

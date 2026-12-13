@@ -728,13 +728,13 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
 
   // 3. Lembar rekomendasi (F1) dari data snapshot MAGMA (teks resmi disalin apa adanya)
   const marVar = await tx.queryOne<{ noticenumber: string; rekomendasi: string | null; share_url: string | null }>(
-    "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = 'MAR' ORDER BY tanggal DESC LIMIT 1"
+    "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = 'MAR' ORDER BY tanggal DESC NULLS LAST, fetched_at DESC LIMIT 1"
   );
   const marVen = await tx.queryOne<{ id: string; volcano_name: string; local_datetime: string | null; rekomendasi: string | null; visual_desc: string | null; share_url: string | null }>(
     "SELECT id, volcano_name, local_datetime, rekomendasi, visual_desc, share_url FROM vens WHERE volcano_code = 'MAR' ORDER BY occurred_at DESC LIMIT 1"
   );
   const kerVar = await tx.queryOne<{ noticenumber: string; rekomendasi: string | null; share_url: string | null }>(
-    "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = 'KER' ORDER BY tanggal DESC LIMIT 1"
+    "SELECT noticenumber, rekomendasi, share_url FROM var_reports WHERE volcano_code = 'KER' ORDER BY tanggal DESC NULLS LAST, fetched_at DESC LIMIT 1"
   );
   const sumbarGm = await tx.queryOne<{ id: string; judul: string; local_datetime: string | null; rekomendasi: string | null; share_url: string | null }>(
     "SELECT id, judul, local_datetime, rekomendasi, share_url FROM ground_movements WHERE provinsi ILIKE '%sumatera barat%' AND rekomendasi IS NOT NULL ORDER BY local_datetime DESC LIMIT 1"
@@ -913,13 +913,14 @@ async function seedSiagaOpsWorkflow(tx: DbExecutor): Promise<void> {
     );
   }
 
-  // 7. Kejadian dari VEN Marapi nyata
+  // 7. Kejadian dari VEN Marapi nyata (tanpa target konflik: VEN ini bisa sudah tercatat oleh polling live,
+  // dan (source_type, source_id) unik)
   if (marVen) {
     await tx.execute(
       `
-      INSERT INTO alert_events (id, source_type, source_id, volcano_code, kab_name, title, summary, share_url, is_simulation, detected_at)
-      VALUES ($1, 'VEN', $2, 'MAR', 'KABUPATEN AGAM', $3, $4, $5, FALSE, $6)
-      ON CONFLICT (id) DO NOTHING
+      INSERT INTO alert_events (id, source_type, source_id, volcano_code, kab_name, title, summary, share_url, is_simulation, detected_at, lembar_id)
+      VALUES ($1, 'VEN', $2, 'MAR', 'KABUPATEN AGAM', $3, $4, $5, FALSE, $6, 'lmb-mar-01')
+      ON CONFLICT DO NOTHING
       `,
       [`evt-ven-${marVen.id}`, marVen.id, `Erupsi G. ${marVen.volcano_name} (${marVen.local_datetime || "-"})`,
         marVen.visual_desc || "Laporan kejadian letusan MAGMA.", marVen.share_url, minAgo(52)]

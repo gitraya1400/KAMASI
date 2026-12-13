@@ -126,6 +126,22 @@ function inScope(scope: string[] | null, kab: string): boolean {
  * Menyusun papan operasional: lembar aktif, antrean (lembar × kecamatan) terurut R lalu L,
  * dan titik kecamatan untuk peta. `scope` null = semua wilayah.
  */
+/**
+ * Pengiriman yang berlaku untuk satu kecamatan dalam satu lembar: kontak kecamatan itu sendiri, atau kontak
+ * tingkat kabupaten (kec_code kosong) di kabupaten yang sama. Kontak SIMULASI nasional dibuat per kabupaten,
+ * jadi satu pengiriman kabupaten mencakup semua kecamatan terdampak di kabupaten itu.
+ */
+export function pengirimanBerlaku<T extends { lembar_id: string; kec_code: string | null; kab_code: string }>(
+  rows: T[],
+  lembarId: string,
+  kecCode: string,
+  kabCode: string
+): T[] {
+  return rows.filter(
+    (d) => d.lembar_id === lembarId && (d.kec_code === kecCode || (d.kec_code === null && d.kab_code === kabCode))
+  );
+}
+
 export async function loadOpsBoard(db: DbExecutor, scope: string[] | null, nowMs = Date.now()): Promise<OpsBoard> {
   const [lembarRows, kecRows, dispatchRows, reportRows] = await Promise.all([
     db.query<{
@@ -245,9 +261,9 @@ export async function loadOpsBoard(db: DbExecutor, scope: string[] | null, nowMs
         const r = normTetap(exposure.x, BASE_PARAMS.anchors);
 
         // Bila satu kecamatan punya beberapa kontak, ambil yang paling tertinggal (paling hati-hati)
-        const ds = dispatchRows
-          .filter((d) => d.lembar_id === l.id && d.kec_code === kecCode)
-          .sort((a, b) => STAGE_ORDER[stageOf(a)] - STAGE_ORDER[stageOf(b)]);
+        const ds = pengirimanBerlaku(dispatchRows, l.id, kecCode, kec.kab_code).sort(
+          (a, b) => STAGE_ORDER[stageOf(a)] - STAGE_ORDER[stageOf(b)]
+        );
         const d = ds[0];
 
         const tauMenit = d?.tau_menit ?? FALLBACK_TAU_MENIT;
