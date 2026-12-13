@@ -230,7 +230,7 @@ function NodeDatabase({ total }: { total: number }) {
   return (
     <div className="flex flex-col items-center rounded-2xl border border-[#E2E8F0] bg-white px-4 py-5 text-center">
       <IlustrasiDatabase size={96} />
-      <p className="mt-3 text-[16px] font-bold text-[#17365D]">Basis data SIAGA OPS</p>
+      <p className="mt-3 text-[16px] font-bold text-[#17365D]">Basis data KOMPAK</p>
       <p className="text-[13px] text-[#64748B]">PostgreSQL dan PostGIS</p>
       <p className="mt-3 text-[26px] font-bold leading-none tabular-nums text-[#17365D]">{angka(total)}</p>
       <p className="mt-1 text-[13px] text-[#64748B]">baris data tersimpan</p>
@@ -433,7 +433,7 @@ export default function IntegrasiTab() {
 
       {bagian === "alur" && (
         <section id="panel-integrasi" role="tabpanel" aria-labelledby="bagian-alur" className="rounded-xl border border-[#E2E8F0] bg-linear-to-br from-[#EAF3FA] via-[#F7F9FC] to-white p-5 sm:p-6">
-          <h3 className="text-[17px] font-bold text-[#17365D]">Alur data dari MAGMA Indonesia ke SIAGA OPS</h3>
+          <h3 className="text-[17px] font-bold text-[#17365D]">Alur data dari MAGMA Indonesia ke KOMPAK</h3>
 
           {/* Layar lebar: sumber → pipa → basis data → pipa → fitur */}
           <div className="mt-6 hidden justify-center lg:grid lg:grid-cols-[minmax(260px,320px)_112px_220px_88px_220px] lg:items-center">

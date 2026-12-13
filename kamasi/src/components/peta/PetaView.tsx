@@ -542,13 +542,13 @@ export default function PetaView({
                                 <span className="block truncate text-xs font-bold text-[#17365D]">
                                   {cleanTitle(l.title)}
                                 </span>
-                                <span className="mt-0.5 flex items-center gap-1 text-[10.5px] text-[#64748B]">
+                                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10.5px] text-[#64748B]">
                                   <span className="font-semibold" style={{ color: c }}>
                                     {st ?? l.statusLabel}
                                   </span>
-                                  <span>· {stats?.total ?? 0} kec</span>
+                                  <span>{stats?.total ?? 0} kec</span>
                                   {stats && stats.terlambat > 0 && (
-                                    <span className="font-semibold text-[#DC3F3F]">· {stats.terlambat} lewat</span>
+                                    <span className="font-semibold text-[#DC3F3F]">{stats.terlambat} lewat</span>
                                   )}
                                 </span>
                               </span>
@@ -856,11 +856,10 @@ export default function PetaView({
                               <Lambang kode={firstArea.kab_code} nama={firstArea.kab_name} size={20} />
                             )}
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs">
                             <span className="font-bold" style={{ color: c }}>
                               {st ?? l.statusLabel}
                             </span>
-                            <span className="text-[#94A3B8]">·</span>
                             <span className="text-[#64748B]">{fmtDur(mins)} lalu</span>
                           </div>
 
@@ -935,7 +934,7 @@ export default function PetaView({
               {sideTab === "antrean"
                 ? role === "pemda" && scopeNames.length > 0
                   ? `Wilayah: ${scopeNames.length} kab/kota`
-                  : "Klik gunung di peta untuk pantau CCTV · MAGMA PVMBG"
+                  : "Klik gunung di peta untuk pantau CCTV (MAGMA PVMBG)"
                 : `${data.volcanoes.length} gunung api dipantau MAGMA PVMBG`}
             </span>
             {hasAnyFilter && (

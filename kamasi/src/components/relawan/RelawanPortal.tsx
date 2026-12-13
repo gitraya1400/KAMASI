@@ -89,7 +89,7 @@ function LaporanCard({ r, nowMs }: { r: LaporanSaya; nowMs: number }) {
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-[#17365D]">{r.kecName}</h3>
             <p className="truncate text-xs font-normal text-[#64748B]">
-              {shortKabName(r.kabName)} · {fmtDur((nowMs - new Date(r.createdAt).getTime()) / 60_000)} lalu
+              {shortKabName(r.kabName)}, {fmtDur((nowMs - new Date(r.createdAt).getTime()) / 60_000)} lalu
             </p>
           </div>
         </div>

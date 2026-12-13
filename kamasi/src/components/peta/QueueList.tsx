@@ -18,8 +18,8 @@ import { shortKabName } from "@/components/ui/roles";
 import { Lambang } from "@/components/admin/Lambang";
 
 const STAGE_DESC: Record<Stage, string> = {
-  T0: "Rekomendasi terbit · menunggu diterima",
-  T1: "Diterima Pemda · menunggu tindak lanjut",
+  T0: "Menunggu konfirmasi Pemda",
+  T1: "Diterima Pemda, menunggu tindak lanjut",
   T2: "Tindak lanjut awal berjalan",
   T3: "Penanganan selesai",
 };
@@ -181,15 +181,12 @@ export default function QueueList({
                         <span className="truncate">{shortKabName(it.kabName)}</span>
                       </span>
                       {showEventLabel && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 truncate font-medium text-[#475569]">
-                            <BrandIcon name={HAZARD_BRAND_ICON[it.hazard] ?? "gunungApi"} size={14} />
-                            <span className="truncate max-w-[140px]">
-                              {it.lembarTitle.replace(/^\[SIMULASI\]\s*/, "")}
-                            </span>
+                        <span className="inline-flex items-center gap-1 truncate rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[11px] font-medium text-[#475569]">
+                          <BrandIcon name={HAZARD_BRAND_ICON[it.hazard] ?? "gunungApi"} size={13} />
+                          <span className="max-w-[135px] truncate">
+                            {it.lembarTitle.replace(/^\[SIMULASI\]\s*/, "")}
                           </span>
-                        </>
+                        </span>
                       )}
                     </div>
                   </div>
@@ -203,7 +200,7 @@ export default function QueueList({
                     ) : it.overdue ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE2E2] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#B91C1C]">
                         <Clock className="h-3 w-3" />
-                        Lewat · {fmtDur(it.minutesSinceT0)}
+                        Lewat {fmtDur(it.minutesSinceT0)}
                       </span>
                     ) : done ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF3FA] px-2 py-0.5 text-[11px] font-bold text-[#17365D]">

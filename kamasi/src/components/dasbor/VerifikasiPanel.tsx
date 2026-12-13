@@ -108,7 +108,7 @@ function ReportCard({ r, lane, nowMs, onDone }: { r: ReportRow; lane: Lane; nowM
           <div className="min-w-0">
             <h3 className="truncate text-base font-semibold leading-snug text-[#17365D]">{r.kecName}</h3>
             <p className="truncate text-xs font-normal text-[#64748B]">
-              {shortKabName(r.kabName)} · {fmtDur(ago)} lalu
+              {shortKabName(r.kabName)}, {fmtDur(ago)} lalu
             </p>
           </div>
         </div>

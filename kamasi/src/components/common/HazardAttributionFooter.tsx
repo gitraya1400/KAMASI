@@ -21,7 +21,7 @@ export default function HazardAttributionFooter({
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="font-semibold text-[#27272A]">Sumber: MAGMA Indonesia, PVMBG</span>
-        <span className="text-[#C4C4CC]">•</span>
+        <span className="text-[#CBD5E1]">|</span>
         <span>Diperbarui: {updatedAtWib}</span>
         {dataMode === "snapshot" && (
           <span className="inline-block rounded-md border border-[#F6C8A6] bg-[#FFF1E6] px-1.5 py-0.5 text-[10px] font-semibold text-[#C85312]">
@@ -31,7 +31,7 @@ export default function HazardAttributionFooter({
         {extraNote && <span className="block w-full text-[11px] text-[#C85312] mt-0.5">{extraNote}</span>}
       </div>
       <span className="text-[11px] text-[#787882]">
-        SIAGA OPS bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status bencana.
+        KOMPAK bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status bencana.
       </span>
     </div>
   );

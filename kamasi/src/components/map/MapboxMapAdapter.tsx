@@ -216,7 +216,7 @@ export default function MapboxMapAdapter({
           <div style="min-width:200px;font-family:sans-serif">
             <div style="font-weight:700;font-size:12px;color:#c85312">Kajian Gempa (MAGMA)</div>
             <div style="font-size:11px;margin-top:3px;color:#141417">${escapeHtml(q.judul)}</div>
-            <div style="font-size:11px;color:#52525b;margin-top:4px">M ${q.magnitude ?? "-"} • Kedalaman ${q.kedalamanKm ?? "-"} km</div>
+            <div style="font-size:11px;color:#52525b;margin-top:4px">M ${q.magnitude ?? "-"}, Kedalaman ${q.kedalamanKm ?? "-"} km</div>
             <div style="font-size:10px;color:#71717a;margin-top:4px">Peringatan tsunami resmi hanya dari BMKG.</div>
           </div>
         `);

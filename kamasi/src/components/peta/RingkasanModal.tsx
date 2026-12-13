@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Flame, Printer, X } from "lucide-react";
+import { Printer, X } from "lucide-react";
 import { STATUS_COLOR } from "@/lib/siagaops/status";
 import { KRB_ZONES } from "@/lib/siagaops/matrix";
 import { BrandIcon, HAZARD_BRAND_ICON } from "@/components/ui/bits";
@@ -50,11 +50,12 @@ export default function RingkasanModal({ detail, onClose }: { detail: LembarDeta
 
         {/* Kop */}
         <header className="flex items-center gap-3 border-b-4 pb-3" style={{ borderColor: statusColor }}>
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#E86C24] to-[#9A3B0E] text-white">
-            <Flame className="h-5 w-5" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/logo-kompak.png?v=2" alt="Logo KOMPAK" className="h-11 w-auto shrink-0 object-contain" />
           <div className="flex-1">
-            <div className="text-xs font-bold uppercase tracking-widest text-[#71717A]">SIAGA OPS · Ringkasan Keputusan</div>
+            <div className="text-xs font-bold uppercase tracking-widest text-[#71717A]">
+              KOMPAK — Koordinasi Operasional Mitigasi &amp; Penanganan Aksi Kebencanaan
+            </div>
             <h1 className="text-2xl font-extrabold text-[#141417]">{l.title}</h1>
           </div>
           {l.isSimulation && <span className="rounded border-2 border-amber-500 px-2 py-0.5 text-xs font-extrabold text-amber-700">SIMULASI</span>}
@@ -136,8 +137,8 @@ export default function RingkasanModal({ detail, onClose }: { detail: LembarDeta
                     <td>{shortKabName(it.kabName)}</td>
                     <td className="font-semibold" style={{ color: it.overdue ? "#DC2626" : "#27272A" }}>
                       {STAGES[STAGE_INDEX[it.stage]].label}
-                      {it.overdue ? " · terlambat" : ""}
-                      {!it.dispatch ? " · tanpa kontak" : ""}
+                      {it.overdue ? ", terlambat" : ""}
+                      {!it.dispatch ? ", tanpa kontak" : ""}
                     </td>
                     <td className="text-right tabular-nums">{fmtDur(it.minutesSinceT0)}</td>
                   </tr>
@@ -155,7 +156,7 @@ export default function RingkasanModal({ detail, onClose }: { detail: LembarDeta
               {detail.reports.map((r) => (
                 <li key={r.id} className="rounded-lg border border-[#DBEAFE] bg-[#F5F9FF] px-3 py-2 text-[13px]">
                   <span className="font-bold">{r.kec_name}</span> — {r.condition_summary}
-                  {r.needs_list.length > 0 && <span className="text-[#1E40AF]"> · Butuh: {r.needs_list.join(", ")}</span>}
+                  {r.needs_list.length > 0 && <span className="text-[#1E40AF]"> (Butuh: {r.needs_list.join(", ")})</span>}
                 </li>
               ))}
             </ul>
@@ -165,7 +166,7 @@ export default function RingkasanModal({ detail, onClose }: { detail: LembarDeta
         {/* B */}
         {detail.usulanB.length > 0 && (
           <section className="mt-4">
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#6B21A8]">Usulan tindakan · usulan tim, bukan rekomendasi PVMBG</h2>
+            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#6B21A8]">Usulan tindakan (usulan tim, bukan rekomendasi PVMBG)</h2>
             <ul className="mt-1 grid grid-cols-1 gap-1 text-[13px]">
               {detail.usulanB.map((b) => (
                 <li key={b.id} className="flex gap-2">
@@ -178,7 +179,7 @@ export default function RingkasanModal({ detail, onClose }: { detail: LembarDeta
         )}
 
         <footer className="mt-6 border-t border-[#E6E4DF] pt-2 text-[11px] text-[#71717A]">
-          Dicetak {fmtDateTime(new Date().toISOString())} WIB · SIAGA OPS bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status.
+          Dicetak {fmtDateTime(new Date().toISOString())} WIB. KOMPAK bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status.
           Keputusan pengerahan, anggaran, dan status keadaan darurat tetap di tangan pemerintah daerah.
         </footer>
       </div>

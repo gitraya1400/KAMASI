@@ -73,7 +73,7 @@ export function TeksResmi({ lembar }: { lembar: LembarRingkas }) {
       {open && (
         <div className="border-t border-[#E2E8F0] bg-white px-3.5 pb-3.5 pt-2.5">
           <div className="text-xs font-normal text-[#64748B]">
-            {lembar.title} · terbit {fmtDateTime(lembar.t0)} WIB
+            {lembar.title} (terbit {fmtDateTime(lembar.t0)} WIB)
           </div>
           <p className="mt-2 whitespace-pre-line text-sm font-normal leading-relaxed text-[#334155]">{lembar.officialText}</p>
           <div className="mt-2.5">

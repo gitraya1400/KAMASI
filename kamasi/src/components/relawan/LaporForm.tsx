@@ -378,7 +378,7 @@ export default function LaporForm({ portal, preset, onSent }: { portal: PortalPa
               <BrandIcon name="kamera" size={44} />
               <div>
                 <div className="text-xs font-semibold text-[#17365D]">Ambil atau pilih foto lapangan</div>
-                <div className="mt-0.5 text-[11px] font-normal text-[#64748B]">JPEG atau PNG · Maksimal 5 MB</div>
+                <div className="mt-0.5 text-[11px] font-normal text-[#64748B]">Format JPEG atau PNG, maksimal 5 MB</div>
               </div>
               <span className="mt-1 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#334155]">
                 Pilih berkas

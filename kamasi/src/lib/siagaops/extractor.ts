@@ -371,7 +371,7 @@ export function extractRecommendationActions(
     item(
       7,
       "Konfirmasi balik",
-      "Lakukan konfirmasi penerimaan (T1), tindak lanjut pertama (T2), dan penyelesaian atau kendala (T3) pada kartu tindak lanjut SIAGA OPS.",
+      "Lakukan konfirmasi penerimaan, tindak lanjut awal, dan penyelesaian atau kendala pada kartu tindak lanjut KOMPAK.",
       "Pemda (kontak terdaftar)",
       clauses[0],
       "teks_resmi"

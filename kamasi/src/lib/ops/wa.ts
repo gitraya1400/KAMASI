@@ -56,13 +56,13 @@ export function buildWaMessage(i: WaInput): string {
     lines.push("");
   }
 
-  lines.push(`*REKOMENDASI RESMI PVMBG (apa adanya)*`, `${i.lembar.title} · ${i.lembar.status}`);
-  lines.push(`Terbit ${fmtWib(i.lembar.t0)} WIB${i.lembar.officialNumber ? ` · No. ${i.lembar.officialNumber}` : ""}`);
+  lines.push(`*REKOMENDASI RESMI PVMBG (apa adanya)*`, `${i.lembar.title} (${i.lembar.status})`);
+  lines.push(`Terbit ${fmtWib(i.lembar.t0)} WIB${i.lembar.officialNumber ? `, No. ${i.lembar.officialNumber}` : ""}`);
   lines.push(i.lembar.officialText.trim());
   lines.push(`Sumber: MAGMA Indonesia, PVMBG${i.lembar.shareUrl ? ` ${i.lembar.shareUrl}` : ""}`, "");
 
   lines.push(`*Lapor kondisi lapangan:* ${i.laporUrl}`, "");
-  lines.push(`Dikirim lewat SIAGA OPS atas persetujuan ${i.pemda}. SIAGA OPS bukan kanal peringatan resmi.`);
+  lines.push(`Dikirim lewat KOMPAK atas persetujuan ${i.pemda}. KOMPAK bukan kanal peringatan resmi.`);
   return lines.join("\n");
 }
 

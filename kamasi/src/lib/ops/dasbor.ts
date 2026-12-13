@@ -263,7 +263,7 @@ export async function loadDasbor(
     },
     byKab,
     ranking,
-    magmaLag: { ...lag, sumber: "Kejadian VEN → pertama tercatat polling SIAGA OPS (batas atas)" },
+    magmaLag: { ...lag, sumber: "Kejadian VEN → pertama tercatat polling KOMPAK (batas atas)" },
     reports,
     sensitivity: scope === null ? runSensitivity(board.sensitivityUnits) : null,
   };

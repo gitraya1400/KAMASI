@@ -68,7 +68,7 @@ export default function VolcanoDrawer({
               <div className="mt-1 flex items-center gap-2 text-xs font-medium text-[#64748B]">
                 {provCode && provName && <Lambang kode={provCode} nama={provName} size={20} />}
                 <span className="truncate">
-                  {[payload?.volcano.kab, provName].filter(Boolean).join(" · ")}
+                  {[payload?.volcano.kab, provName].filter(Boolean).join(", ")}
                 </span>
               </div>
             )}
@@ -141,7 +141,7 @@ export default function VolcanoDrawer({
 
             <div className="text-[11px] text-[#64748B]">
               Nomor VAR: <span className="font-semibold text-[#334155]">{payload.varVisual.noticeNumber}</span>
-              {payload.varVisual.tanggal ? ` · ${payload.varVisual.tanggal}` : ""}
+              {payload.varVisual.tanggal ? ` (${payload.varVisual.tanggal})` : ""}
             </div>
           </section>
         )}

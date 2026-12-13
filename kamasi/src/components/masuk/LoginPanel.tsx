@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
-  Flame,
   Loader2,
   Lock,
   Mail,
@@ -196,13 +195,18 @@ export default function LoginPanel({
               className="h-full w-full object-cover object-[48%_30%] opacity-60 brightness-[1.08] contrast-[0.96] saturate-[0.78] sepia-[0.24]"
             />
             <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/50 via-black/15 to-transparent" />
-            <div className="absolute top-7 left-8 flex items-center gap-2.5 text-white">
-              <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white/15 backdrop-blur-md ring-1 ring-white/30">
-                <Flame className="h-4 w-4 text-[#FDBA74]" />
-              </div>
+            <div className="absolute top-6 left-7 flex items-center gap-3 rounded-xl bg-white/92 px-3.5 py-2 shadow-md backdrop-blur-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/logo-kompak.png?v=2"
+                alt="Logo KOMPAK"
+                className="h-9 w-auto shrink-0 object-contain"
+              />
               <div className="leading-tight">
-                <div className="text-sm font-extrabold tracking-wide">SIAGA OPS</div>
-                <div className="text-[10.5px] font-medium text-white/80">Mitigasi Bencana Geologi</div>
+                <div className="text-sm font-extrabold tracking-wide text-[#17365D]">KOMPAK</div>
+                <div className="max-w-[235px] text-[10px] font-medium leading-snug text-[#475569]">
+                  Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan
+                </div>
               </div>
             </div>
           </div>
@@ -224,13 +228,14 @@ export default function LoginPanel({
           className="h-full w-full object-cover object-[50%_26%] opacity-60 brightness-[1.08] contrast-[0.96] saturate-[0.78] sepia-[0.24]"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/15 to-transparent" />
-        <div className="absolute top-5 left-5 flex items-center gap-2 text-white">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/15 backdrop-blur-md ring-1 ring-white/30">
-            <Flame className="h-4 w-4 text-[#FDBA74]" />
-          </div>
+        <div className="absolute top-4 left-4 flex items-center gap-2.5 rounded-xl bg-white/92 px-3 py-1.5 shadow-md backdrop-blur-md">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/logo-kompak.png?v=2" alt="Logo KOMPAK" className="h-8 w-auto shrink-0 object-contain" />
           <div className="leading-tight">
-            <div className="text-sm font-extrabold tracking-wide">SIAGA OPS</div>
-            <div className="text-[10px] text-white/80">Mitigasi Bencana Geologi</div>
+            <div className="text-sm font-extrabold tracking-wide text-[#17365D]">KOMPAK</div>
+            <div className="max-w-[210px] text-[9.5px] font-medium leading-snug text-[#475569]">
+              Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan
+            </div>
           </div>
         </div>
         <svg
@@ -382,7 +387,7 @@ export default function LoginPanel({
 
               {showHelp && (
                 <p className="rounded-none border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs leading-relaxed text-[#475569]">
-                  Hubungi Admin Teknis SIAGA OPS untuk pengaturan ulang akun
+                  Hubungi Admin Teknis KOMPAK untuk pengaturan ulang akun
                   {demoEnabled ? ", atau gunakan tombol Akses Cepat (SIMULASI) di bawah ini." : "."}
                 </p>
               )}
@@ -430,7 +435,6 @@ export default function LoginPanel({
                     if (list.length === 0) return null;
                     const singleBusy = list.length === 1 && busyId === list[0].id;
                     const isExpanded = expandedRole === role;
-                    const Icon = rv.icon;
 
                     return (
                       <button
@@ -439,26 +443,22 @@ export default function LoginPanel({
                         disabled={busyId !== null}
                         onClick={() => handleRoleCircleClick(role)}
                         title={`${rv.label} — ${rv.tagline}`}
-                        className="group flex flex-col overflow-hidden rounded-none border bg-white text-center transition-colors disabled:opacity-60"
+                        className="group flex flex-col overflow-hidden rounded-none border bg-white text-center transition-colors hover:border-[#17365D]/40 disabled:opacity-60"
                         style={{
                           borderColor: isExpanded ? rv.color : "#E2E8F0",
                           backgroundColor: isExpanded ? `${rv.soft}85` : "#FFFFFF",
                         }}
                       >
-                        <span
-                          className="h-[2.5px] w-full shrink-0"
-                          style={{ backgroundColor: rv.color }}
-                          aria-hidden="true"
-                        />
-                        <span className="flex w-full flex-col items-center gap-1.5 px-2 py-3">
+                        <span className="flex w-full flex-col items-center gap-1.5 px-2 py-2.5">
                           <span
-                            className="flex h-[34px] w-[34px] items-center justify-center rounded-none transition-colors"
-                            style={{
-                              backgroundColor: isExpanded ? rv.color : rv.soft,
-                              color: isExpanded ? "#FFFFFF" : rv.color,
-                            }}
+                            className="flex h-[54px] w-[54px] items-end justify-center overflow-hidden rounded-lg p-1 transition-colors"
+                            style={{ backgroundColor: rv.soft }}
                           >
-                            {singleBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}
+                            {singleBusy ? (
+                              <Loader2 className="my-auto h-5 w-5 animate-spin" style={{ color: rv.color }} />
+                            ) : (
+                              <Maskot nama={role} tinggi={46} />
+                            )}
                           </span>
                           <span className="leading-tight">
                             <span className="block text-xs font-bold text-[#1E293B]">{rv.label}</span>
@@ -512,7 +512,7 @@ export default function LoginPanel({
                                 <span className="truncate">
                                   {acc.id.includes("prov")
                                     ? `Provinsi Sumbar (${acc.kabNames.length} wilayah)`
-                                    : chips.join(" · ")}
+                                    : chips.join(", ")}
                                 </span>
                               </div>
                             </div>
@@ -532,7 +532,7 @@ export default function LoginPanel({
               </div>
             )}
 
-            {/* Peluncur Tur Simulasi Co-Pilot (4 Peran · Cache Only · 0 Ubah DB) */}
+            {/* Peluncur Tur Simulasi Co-Pilot (4 Peran, Cache Only, 0 Ubah DB) */}
             {demoEnabled && (
               <div className="mt-5 border border-[#D4E3F3] bg-[#F7FAFE] p-3.5">
                 <div className="flex items-center gap-3">

@@ -211,10 +211,10 @@ export default function VolcanoCctvPanel({
           <div className="flex items-center justify-between gap-2 bg-[#0F172A]/85 px-2.5 py-1.5 text-[10px] text-white/90">
             <span className="truncate font-medium">
               {activeCam
-                ? `${activeCam.sensor} · ${activeCam.capturedAt ? fmtDateTime(activeCam.capturedAt) + " WIB" : "Waktu terbaru"}`
+                ? `${activeCam.sensor} (${activeCam.capturedAt ? fmtDateTime(activeCam.capturedAt) + " WIB" : "Waktu terbaru"})`
                 : data.venPhoto?.proxyPhotoUrl
-                  ? `Foto letusan VEN · ${data.venPhoto.localDatetime || "-"}`
-                  : `Foto pengamatan VAR · ${data.varVisual?.tanggal || "-"}`}
+                  ? `Foto letusan VEN (${data.venPhoto.localDatetime || "-"})`
+                  : `Foto pengamatan VAR (${data.varVisual?.tanggal || "-"})`}
             </span>
             <span className="shrink-0 text-white/70">MAGMA PVMBG</span>
           </div>

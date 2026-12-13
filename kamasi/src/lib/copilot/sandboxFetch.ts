@@ -65,7 +65,7 @@ function buildOfficialSandboxWaMessage(args: {
   const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
   const laporUrl = `${origin}/relawan?tugas=${encodeURIComponent(args.tugasId)}`;
   const isi = [
-    `*[SIMULASI CO-PILOT] PENUGASAN LAPANGAN SIAGA OPS*`,
+    `*[SIMULASI CO-PILOT] PENUGASAN LAPANGAN KOMPAK*`,
     ``,
     `Yth. *${args.relawanName}*,`,
     `BPBD Kabupaten Agam menugaskan Anda pada kegiatan:`,
@@ -73,10 +73,10 @@ function buildOfficialSandboxWaMessage(args: {
     `Lokasi: ${args.kecName}, ${args.kabName} (Zona KRB I — Aman)`,
     `Tugas: ${args.tugasDeskripsi}`,
     ``,
-    `*Rekomendasi Resmi PVMBG (G. Marapi · Siaga):*`,
-    `• Tidak memasuki radius 4,5 km dari Kawah Verbeek.`,
-    `• Waspadai potensi lahar di lembah/aliran sungai berhulu puncak saat hujan.`,
-    `• Imbau warga menggunakan masker bila terjadi hujan abu.`,
+    `*Rekomendasi Resmi PVMBG (G. Marapi, Status Siaga):*`,
+    `- Tidak memasuki radius 4,5 km dari Kawah Verbeek.`,
+    `- Waspadai potensi lahar di lembah/aliran sungai berhulu puncak saat hujan.`,
+    `- Imbau warga menggunakan masker bila terjadi hujan abu.`,
     ``,
     `Konfirmasi tugas & kirim laporan kondisi lapangan:`,
     laporUrl,
@@ -230,7 +230,7 @@ async function handleSandboxMutation(url: URL, method: string, init?: RequestIni
             id: penugasanId,
             relawanId: "usr-relawan-agam",
             relawanName: "Rizky Pratama",
-            relawanInstitution: "Relawan Nagari Canduang · Agam (simulasi)",
+            relawanInstitution: "Relawan Nagari Canduang, Agam (simulasi)",
             hasWa: true,
             asal: "dipilih_pemda",
             status: "diminta",

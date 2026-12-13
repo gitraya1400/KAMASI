@@ -53,7 +53,7 @@ export async function GET(req: Request) {
       attribution: {
         source: "MAGMA Indonesia, PVMBG",
         updatedAtWib: formatWib(result.hazard.fetched_at),
-        disclaimer: "SIAGA OPS bukan kanal peringatan resmi PVMBG.",
+        disclaimer: "KOMPAK bukan kanal peringatan resmi PVMBG.",
       },
     });
   } catch (err) {

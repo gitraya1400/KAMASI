@@ -404,7 +404,7 @@ async function executeIngestLatest(): Promise<JobRunResult> {
             episenter: { lat: qLat, lon: qLon, magnitude: typeof q.magnitude === "number" ? q.magnitude : null },
             title: `Kajian gempa: ${String(q.judul).slice(0, 120)}`,
             officialText: stripHtmlToText(q.rekomendasi as string),
-            summary: `M ${q.magnitude ?? "-"} • ${kota || lokasi || "-"} • ${tsunamiPot ? "Berpotensi Tsunami (Rujuk BMKG)" : "Tidak berpotensi tsunami"}`,
+            summary: `M ${q.magnitude ?? "-"}, ${kota || lokasi || "-"} (${tsunamiPot ? "Berpotensi Tsunami, Rujuk BMKG" : "Tidak berpotensi tsunami"})`,
             shareUrl: share.url ?? null,
           });
         }

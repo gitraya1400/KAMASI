@@ -99,7 +99,7 @@ export const DEMO_USERS: DemoUser[] = [
     email: "relawan.agam@siagaops.local",
     name: "Rizky Pratama",
     role: "relawan",
-    institution: "Relawan Nagari Canduang · Agam (simulasi)",
+    institution: "Relawan Nagari Canduang, Agam (simulasi)",
     kabCodes: ["1307", "1375"],
   },
   {
@@ -107,7 +107,7 @@ export const DEMO_USERS: DemoUser[] = [
     email: "relawan.td@siagaops.local",
     name: "Siti Rahma",
     role: "relawan",
-    institution: "Komunitas Siaga X Koto · Tanah Datar (simulasi)",
+    institution: "Komunitas Siaga X Koto, Tanah Datar (simulasi)",
     kabCodes: ["1305", "1374"],
   },
   {
@@ -115,7 +115,7 @@ export const DEMO_USERS: DemoUser[] = [
     email: "relawan.padang@siagaops.local",
     name: "Dedi Kurniawan",
     role: "relawan",
-    institution: "TRC Relawan Koto Tangah · Padang (simulasi)",
+    institution: "TRC Relawan Koto Tangah, Padang (simulasi)",
     kabCodes: ["1371"],
   },
   {
@@ -161,7 +161,7 @@ export const DEMO_USERS: DemoUser[] = [
   {
     id: "usr-admin",
     email: "admin@siagaops.local",
-    name: "Admin Teknis SIAGA OPS",
+    name: "Admin Teknis KOMPAK",
     role: "admin",
     institution: "Tim penyelenggara sistem (simulasi)",
     kabCodes: [],

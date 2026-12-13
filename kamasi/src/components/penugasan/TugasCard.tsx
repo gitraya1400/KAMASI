@@ -47,7 +47,7 @@ export function AvatarStack({ people }: { people: PenugasanView[] }) {
         {shown.map((p) => (
           <span
             key={p.id}
-            title={`${p.relawanName} · ${PENUGASAN_VISUAL[p.status].label}`}
+            title={`${p.relawanName} (${PENUGASAN_VISUAL[p.status].label})`}
             className="inline-flex h-7 w-7 items-center justify-center rounded-full border-[1.5px] border-[#CBDCEB] bg-white text-[11px] font-semibold text-[#17365D]"
           >
             {getInitials(p.relawanName)}
@@ -164,7 +164,7 @@ export default function TugasDetailModal({
               <h2 className="text-base font-bold leading-snug text-[#17365D]">{t.judul}</h2>
               <p className="mt-0.5 text-xs font-normal text-[#64748B]">
                 {t.kecName ? `${t.kecName}, ` : ""}
-                {shortKabName(t.kabName)} · Dibuat {fmtDur((nowMs - new Date(t.createdAt).getTime()) / 60_000)} lalu
+                {shortKabName(t.kabName)}, dibuat {fmtDur((nowMs - new Date(t.createdAt).getTime()) / 60_000)} lalu
               </p>
             </div>
           </div>
@@ -289,7 +289,7 @@ export default function TugasDetailModal({
                       <option value="">Pilih petugas untuk ditugaskan…</option>
                       {candidates.map((r) => (
                         <option key={r.id} value={r.id}>
-                          {r.name} · {r.institution.replace(/\s*\(simulasi\)/i, "")}
+                          {r.name} ({r.institution.replace(/\s*\(simulasi\)/i, "")})
                           {r.aktif ? ` (${r.aktif} aktif)` : ""}
                         </option>
                       ))}
@@ -389,7 +389,7 @@ export default function TugasDetailModal({
 
                       {p.progres ? (
                         <p className="pl-10 text-xs font-normal leading-relaxed text-[#64748B]">
-                          “{p.progres}” · {fmtDateTime(p.progresAt)}
+                          “{p.progres}” ({fmtDateTime(p.progresAt)})
                         </p>
                       ) : p.catatanRelawan ? (
                         <p className="pl-10 text-xs font-normal italic leading-relaxed text-[#64748B]">“{p.catatanRelawan}”</p>
@@ -407,7 +407,7 @@ export default function TugasDetailModal({
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F7F9FC] px-5 py-3.5">
           {readOnly ? (
             <span className="text-xs font-normal text-[#64748B]">
-              Mode pantau Provinsi · pengelolaan petugas dilakukan oleh BPBD {shortKabName(t.kabName)}.
+              Mode pantau Provinsi: pengelolaan petugas dilakukan oleh BPBD {shortKabName(t.kabName)}.
             </span>
           ) : (
             <>

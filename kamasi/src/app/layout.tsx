@@ -19,9 +19,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SIAGA OPS — Jalur Cepat Tindak Lanjut Mitigasi Bencana Geologi",
+  title: "KOMPAK — Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan",
   description:
-    "Sistem informasi dan pendukung keputusan operasional antara ESDM (PVMBG/Pos PGA), Pemerintah Daerah, serta Relawan & Komunitas berbasis MAGMA Open API v2.",
+    "Sistem koordinasi operasional mitigasi dan penanganan aksi kebencanaan geologi antara ESDM (PVMBG/Pos PGA), Pemerintah Daerah, serta Relawan berbasis MAGMA Open API v2.",
 };
 
 export default function RootLayout({

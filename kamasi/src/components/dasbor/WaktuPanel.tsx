@@ -148,7 +148,7 @@ function KabDetailTable({ k, onClose }: { k: KabSummary; onClose: () => void }) 
         <div className="flex items-center gap-2.5">
           <Lambang kode={k.kabCode} nama={k.kabName} size={26} />
           <div>
-            <h3 className="text-sm font-semibold text-[#17365D]">Rincian Kecamatan · {shortKabName(k.kabName)}</h3>
+            <h3 className="text-sm font-semibold text-[#17365D]">Rincian Kecamatan di {shortKabName(k.kabName)}</h3>
             <p className="text-xs font-normal text-[#64748B]">
               {k.medianD2 !== null ? `Rata-rata waktu tindak: ${fmtDur(k.medianD2)}` : "Belum ada tindak lanjut"}
             </p>

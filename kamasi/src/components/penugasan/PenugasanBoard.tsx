@@ -653,7 +653,7 @@ export default function PenugasanBoard() {
             </div>
 
             <span className="text-xs font-normal text-[#64748B]">
-              Menampilkan <strong className="font-semibold tabular-nums text-[#17365D]">{filteredTugas.length}</strong> tugas · klik kartu untuk rincian
+              Menampilkan <strong className="font-semibold tabular-nums text-[#17365D]">{filteredTugas.length}</strong> tugas (klik kartu untuk rincian)
             </span>
           </div>
 
@@ -776,7 +776,7 @@ export default function PenugasanBoard() {
                             <div className="flex items-center gap-1.5">
                               <MapPin className="h-3 w-3 shrink-0 text-[#2563A6]" />
                               <span className="max-w-[220px] truncate">
-                                {o.primary.tugas.kecName ? `${o.primary.tugas.kecName} · ` : ""}
+                                {o.primary.tugas.kecName ? `${o.primary.tugas.kecName}, ` : ""}
                                 {o.primary.tugas.judul}
                               </span>
                             </div>

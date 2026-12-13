@@ -162,7 +162,7 @@ export function KpiTile({
 export function SourceChip({ number, url }: { number?: string | null; url?: string | null }) {
   const body = (
     <>
-      MAGMA Indonesia, PVMBG{number ? ` · ${number}` : ""}
+      MAGMA Indonesia, PVMBG{number ? ` (${number})` : ""}
     </>
   );
   return url ? (

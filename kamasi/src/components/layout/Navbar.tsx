@@ -1,12 +1,14 @@
 "use client";
 
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, ClipboardList, Flame, LogOut, Map, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, ClipboardList, LogOut, Map, Sparkles, Users, type LucideIcon } from "lucide-react";
 import { usePipelineStream } from "@/hooks/usePipelineStream";
 import { useOpsAuth, type OpsRole } from "@/components/auth/AuthContext";
 import { useCopilot } from "@/components/copilot/CopilotContext";
+import { Maskot } from "@/components/ui/Maskot";
 import { ROLE_VISUAL, shortKabName } from "@/components/ui/roles";
 import { MenuAdmin } from "@/components/admin/menuAdmin";
 
@@ -40,7 +42,7 @@ export default function Navbar() {
     user && user.kabNames.length > 0
       ? user.kabNames.length > 2
         ? `${user.kabNames.length} wilayah`
-        : user.kabNames.map(shortKabName).join(" · ")
+        : user.kabNames.map(shortKabName).join(", ")
       : user?.role === "esdm"
         ? "Semua wilayah"
         : null;
@@ -57,12 +59,27 @@ export default function Navbar() {
         copilot.active ? "top-[34px]" : "top-0"
       }`}
     >
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-        <Link href={user ? user.home : "/masuk"} className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#17365D] text-white">
-            <Flame className="h-5 w-5" />
+      <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 px-4 py-2 sm:px-6">
+        <Link
+          href={user ? user.home : "/masuk"}
+          title="KOMPAK — Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan"
+          className="flex shrink-0 items-center gap-2.5"
+        >
+          <Image
+            src="/images/logo-kompak.png?v=2"
+            alt="Logo KOMPAK"
+            width={48}
+            height={36}
+            unoptimized
+            priority
+            className="h-9 w-auto shrink-0 object-contain"
+          />
+          <div className="leading-tight">
+            <span className="block text-[16px] font-extrabold tracking-tight text-[#17365D]">KOMPAK</span>
+            <span className="hidden whitespace-nowrap text-[10px] font-medium text-[#64748B] xl:block">
+              Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan
+            </span>
           </div>
-          <span className="text-base font-bold tracking-tight text-[#17365D]">SIAGA OPS</span>
         </Link>
 
         {user?.role === "admin" && (
@@ -120,7 +137,7 @@ export default function Navbar() {
               style={{ borderColor: rv.color + "40", backgroundColor: rv.soft }}
               title={user.name}
             >
-              <rv.icon className="h-4 w-4" style={{ color: rv.color }} />
+              <Maskot nama={user.role} tinggi={26} />
               <div className="hidden leading-tight md:block">
                 <div className="text-xs font-bold" style={{ color: rv.ink }}>
                   {rv.label}

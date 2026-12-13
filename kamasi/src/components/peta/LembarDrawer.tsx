@@ -268,7 +268,7 @@ export default function LembarDrawer({
                 className="font-bold tabular-nums"
                 style={{ color: done ? "#0F8A5F" : item.overdue ? "#DC2626" : "#17365D" }}
               >
-                {done ? `Ditindaklanjuti · ${fmtDur(minutesBetween(d?.t0, d?.t2))}` : `${fmtDur(item.minutesSinceT0)} / ${fmtDur(item.tauMenit)}`}
+                {done ? `Ditindaklanjuti dalam ${fmtDur(minutesBetween(d?.t0, d?.t2))}` : `${fmtDur(item.minutesSinceT0)} / ${fmtDur(item.tauMenit)}`}
               </span>
             </div>
             <LateBar L={item.L} done={done} className="h-2" />
@@ -327,7 +327,7 @@ export default function LembarDrawer({
             <div className="mt-3 flex items-center gap-2 border-t border-[#F1F5F9] pt-3 text-xs">
               <UserRound className="h-4 w-4 shrink-0 text-[#64748B]" />
               <span className="font-semibold text-[#17365D]">{d.penanggungJawab || d.kontakJabatan}</span>
-              <span className="truncate text-[#64748B]">· {d.kontakInstansi.replace(/\s*\[SIMULASI\]/, "")}</span>
+              <span className="truncate text-[#64748B]">({d.kontakInstansi.replace(/\s*\[SIMULASI\]/, "")})</span>
             </div>
           )}
 
@@ -544,7 +544,7 @@ export default function LembarDrawer({
 
             <ElementRow n={3} icon={MapPin} label="Lokasi & Perkiraan Paparan">
               <div className="text-sm font-semibold text-[#0F172A]">
-                {item.kecName} · {shortKabName(item.kabName)}
+                {item.kecName}, {shortKabName(item.kabName)}
               </div>
               {popSum > 0 && (
                 <div className="mt-2">
@@ -577,7 +577,7 @@ export default function LembarDrawer({
                 Sejak {fmtDateTime(l!.t0)} WIB
                 <span className="font-normal text-[#64748B]">
                   {" "}
-                  · {l!.berlakuSampai ? `s.d. ${fmtDateTime(l!.berlakuSampai)}` : "sampai ada pembaruan"}
+                  ({l!.berlakuSampai ? `s.d. ${fmtDateTime(l!.berlakuSampai)}` : "sampai ada pembaruan"})
                 </span>
               </div>
             </ElementRow>

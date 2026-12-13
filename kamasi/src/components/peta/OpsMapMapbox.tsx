@@ -486,7 +486,7 @@ export default function OpsMapMapbox({
           <div className="w-[272px] rounded-xl border border-[#E2E8F0] bg-white/98 p-3.5 text-xs shadow-lg backdrop-blur-xs">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                Lingkaran · Prioritas Wilayah
+                Lingkaran: Prioritas Wilayah
               </div>
               <div className="mt-2 grid grid-cols-3 gap-1.5">
                 {(["tinggi", "sedang", "rendah"] as Tier[]).map((tier) => (
@@ -518,7 +518,7 @@ export default function OpsMapMapbox({
 
             <div className="mt-3 border-t border-[#E2E8F0] pt-2.5">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                Segitiga · Status Gunung Api
+                Segitiga: Status Gunung Api
               </div>
               <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {(["Awas", "Siaga", "Waspada", "Normal"] as const).map((st) => (

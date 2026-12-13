@@ -210,12 +210,12 @@ export default function PetugasDrawer({
                         </span>
                       </div>
                       <div className="mt-1 text-xs font-normal text-[#64748B]">
-                        {tugas.kecName ? `${tugas.kecName} · ` : ""}
+                        {tugas.kecName ? `${tugas.kecName}, ` : ""}
                         {tugas.kategori}
                       </div>
                       {penugasan.progres && (
                         <p className="mt-2 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 text-xs font-normal text-[#334155]">
-                          “{penugasan.progres}” · {fmtDateTime(penugasan.progresAt)}
+                          “{penugasan.progres}” ({fmtDateTime(penugasan.progresAt)})
                         </p>
                       )}
                       {!readOnly && ACTIVE_PENUGASAN.has(penugasan.status) && (
@@ -245,7 +245,7 @@ export default function PetugasDrawer({
         <footer className="border-t border-[#E2E8F0] bg-[#F7F9FC] p-4">
           {readOnly ? (
             <p className="text-xs font-normal text-[#64748B]">
-              Mode pantau Provinsi · penugasan petugas dilakukan oleh BPBD Kab/Kota.
+              Mode pantau Provinsi: penugasan petugas dilakukan oleh BPBD Kab/Kota.
             </p>
           ) : eligibleTasks.length === 0 ? (
             <p className="text-xs font-normal text-[#64748B]">

@@ -3,15 +3,15 @@ import type { CopilotTourStep } from "@/lib/copilot/types";
 export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
   {
     id: "step-1-esdm-alert",
-    chapter: "Babak 1 · Deteksi ESDM",
+    chapter: "Babak 1: Deteksi ESDM",
     title: "Peringatan Aktivitas G. Marapi Masuk",
     role: "esdm",
     demoUserId: "usr-esdm-pvmbg",
-    actorLabel: "ESDM · PVMBG / Pos PGA",
+    actorLabel: "ESDM (PVMBG / Pos PGA)",
     route: "/peta",
     targetSelector: '[data-tour="peta-simulasi"]',
     narration:
-      "Halo! Saya pemandu SIAGA OPS. Mari kita mulai dari peran ESDM di peta nasional — klik jalankan untuk menyimulasikan kenaikan status G. Marapi ke Level III (Siaga) agar sistem otomatis menghitung kecamatan terdampak dan urutan prioritas.",
+      "Halo! Saya pemandu KOMPAK (Koordinasi Operasional Mitigasi dan Penanganan Aksi Kebencanaan). Mari kita mulai dari peran ESDM di peta nasional — klik jalankan untuk menyimulasikan kenaikan status G. Marapi ke Level III (Siaga) agar sistem otomatis menghitung kecamatan terdampak dan urutan prioritas.",
     highlight:
       "Pipeline otomatis menilai tingkat paparan penduduk zona bahaya KRB serta memantau batas waktu respons tiap daerah.",
     actionLabel: "Simulasikan G. Marapi (Siaga)",
@@ -19,11 +19,11 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
   },
   {
     id: "step-2-esdm-cctv",
-    chapter: "Babak 1 · Pantauan Visual",
+    chapter: "Babak 1: Pantauan Visual",
     title: "Cek Live CCTV & Visual MAGMA",
     role: "esdm",
     demoUserId: "usr-esdm-pvmbg",
-    actorLabel: "ESDM · PVMBG / Pos PGA",
+    actorLabel: "ESDM (PVMBG / Pos PGA)",
     route: "/peta",
     targetSelector: '[data-tour="peta-tab-kejadian"]',
     narration:
@@ -34,11 +34,11 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
   },
   {
     id: "step-3-pemda-konfirmasi",
-    chapter: "Babak 2 · Respons Pemda",
+    chapter: "Babak 2: Respons Pemda",
     title: "Konfirmasi Penerimaan & Tindak Lanjut Pemda",
     role: "pemda",
     demoUserId: "usr-pemda-agam",
-    actorLabel: "Pemda · BPBD Kab. Agam",
+    actorLabel: "Pemda (BPBD Kab. Agam)",
     route: "/peta",
     targetSelector: '[data-tour="peta-queue-panel"]',
     narration:
@@ -50,26 +50,26 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
   },
   {
     id: "step-4-pemda-tugas",
-    chapter: "Babak 2 · Penugasan Relawan",
+    chapter: "Babak 2: Penugasan Relawan",
     title: "Buat Tugas Lapangan & Cek Zona Aman",
     role: "pemda",
     demoUserId: "usr-pemda-agam",
-    actorLabel: "Pemda · BPBD Kab. Agam",
+    actorLabel: "Pemda (BPBD Kab. Agam)",
     route: "/penugasan",
     targetSelector: '[data-tour="penugasan-buat-tugas"]',
     narration:
-      "Setelah tindak lanjut awal dicatat, BPBD membuat tugas lapangan untuk relawan wilayah kerja. Sebelum tersimpan, SIAGA OPS mengecek koordinat titik tugas terhadap zona larangan KRB MAGMA agar relawan tidak dikirim ke zona merah.",
+      "Setelah tindak lanjut awal dicatat, BPBD membuat tugas lapangan untuk relawan wilayah kerja. Sebelum tersimpan, KOMPAK mengecek koordinat titik tugas terhadap zona larangan KRB MAGMA agar relawan tidak dikirim ke zona merah.",
     highlight: "Titik di dalam radius larangan PVMBG otomatis diblokir; titik aman KRB I langsung aktif di Kanban.",
     actionLabel: "Buat Tugas Sungai Pua & Tugaskan Relawan",
     actionDoneLabel: "Tugas aman KRB I dibuat untuk Rizky Pratama",
   },
   {
     id: "step-5-pemda-wa",
-    chapter: "Babak 2 · Distribusi Instruksi",
+    chapter: "Babak 2: Distribusi Instruksi",
     title: "Kirim Arahan Resmi via WhatsApp",
     role: "pemda",
     demoUserId: "usr-pemda-agam",
-    actorLabel: "Pemda · BPBD Kab. Agam",
+    actorLabel: "Pemda (BPBD Kab. Agam)",
     route: "/penugasan",
     targetSelector: '[data-tour="penugasan-kanban"]',
     narration:
@@ -80,11 +80,11 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
   },
   {
     id: "step-6-relawan-aksi",
-    chapter: "Babak 3 · Aksi Relawan",
+    chapter: "Babak 3: Aksi Relawan",
     title: "Relawan Menerima & Memulai Tugas",
     role: "relawan",
     demoUserId: "usr-relawan-agam",
-    actorLabel: "Relawan · Rizky Pratama (Agam)",
+    actorLabel: "Relawan: Rizky Pratama (Agam)",
     route: "/relawan",
     targetSelector: '[data-tour="relawan-tugas-list"]',
     narration:
@@ -95,11 +95,11 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
   },
   {
     id: "step-7-relawan-lapor",
-    chapter: "Babak 3 · Laporan Lapangan",
+    chapter: "Babak 3: Laporan Lapangan",
     title: "Kirim Kondisi & Kebutuhan Warga",
     role: "relawan",
     demoUserId: "usr-relawan-agam",
-    actorLabel: "Relawan · Rizky Pratama (Agam)",
+    actorLabel: "Relawan: Rizky Pratama (Agam)",
     route: "/relawan",
     targetSelector: '[data-tour="relawan-lapor-tab"]',
     narration:
@@ -110,11 +110,11 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
   },
   {
     id: "step-8-esdm-verifikasi",
-    chapter: "Babak 4 · Verifikasi Silang",
+    chapter: "Babak 4: Verifikasi Silang",
     title: "Verifikasi Teknis oleh ESDM",
     role: "esdm",
     demoUserId: "usr-esdm-pvmbg",
-    actorLabel: "ESDM · PVMBG / Pos PGA",
+    actorLabel: "ESDM (PVMBG / Pos PGA)",
     route: "/dasbor?tab=verifikasi",
     targetSelector: '[data-tour="dasbor-tab-verifikasi"]',
     narration:
@@ -125,11 +125,11 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
   },
   {
     id: "step-9-esdm-dasbor",
-    chapter: "Babak 4 · Evaluasi Kinerja",
+    chapter: "Babak 4: Evaluasi Kinerja",
     title: "Pantau Waktu Respons Lintas Wilayah",
     role: "esdm",
     demoUserId: "usr-esdm-pvmbg",
-    actorLabel: "ESDM · PVMBG / Pos PGA",
+    actorLabel: "ESDM (PVMBG / Pos PGA)",
     route: "/dasbor",
     targetSelector: '[data-tour="dasbor-tab-waktu"]',
     narration:
@@ -141,11 +141,11 @@ export const COPILOT_TOUR_STEPS: CopilotTourStep[] = [
   },
   {
     id: "step-10-admin-audit",
-    chapter: "Babak 5 · Tata Kelola & Audit",
+    chapter: "Babak 5: Tata Kelola & Audit",
     title: "Jejak Audit Transparan (0 Perubahan DB)",
     role: "admin",
     demoUserId: "usr-admin",
-    actorLabel: "Admin Teknis · SIAGA OPS",
+    actorLabel: "Admin Teknis KOMPAK",
     route: "/admin?tab=audit",
     targetSelector: '[data-tour="admin-audit-section"]',
     narration:
@@ -179,12 +179,12 @@ export const ROLE_ACTOR_META: Record<
     email: "relawan.agam@siagaops.local",
     name: "Rizky Pratama",
     role: "relawan",
-    institution: "Relawan Nagari Canduang · Agam",
+    institution: "Relawan Nagari Canduang, Agam",
   },
   "usr-admin": {
     id: "usr-admin",
     email: "admin@siagaops.local",
-    name: "Admin Teknis SIAGA OPS",
+    name: "Admin Teknis KOMPAK",
     role: "admin",
     institution: "Tim Penyelenggara Sistem",
   },

@@ -155,7 +155,7 @@ export default function BuatTugasModal({
                       l.id === lembarId ? "border-[#17365D] bg-[#17365D] text-white" : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#2563A6]"
                     }`}
                   >
-                    {l.title.includes(l.status) ? l.title : `${l.title} · ${l.status}`}
+                    {l.title.includes(l.status) ? l.title : `${l.title} (${l.status})`}
                   </button>
                 ))}
               </div>
@@ -275,7 +275,7 @@ export default function BuatTugasModal({
                   >
                     {kecOptions.map((c) => (
                       <option key={c.code} value={c.code}>
-                        {c.name} · {shortKabName(c.kabName)}
+                        {c.name}, {shortKabName(c.kabName)}
                       </option>
                     ))}
                   </select>

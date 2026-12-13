@@ -209,7 +209,7 @@ export default function CopilotOverlay() {
           <Maskot nama={currentStep.role} tinggi={36} />
           <div className="text-left leading-tight">
             <div className="text-[11px] font-bold text-[#17365D]">
-              Co-Pilot · Langkah {stepIndex + 1}/{totalSteps}
+              Co-Pilot (Langkah {stepIndex + 1}/{totalSteps})
             </div>
             <div className="max-w-[180px] truncate text-[11px] text-[#64748B]">{currentStep.title}</div>
           </div>
@@ -217,7 +217,7 @@ export default function CopilotOverlay() {
         </button>
       ) : (
         <section
-          aria-label="Panduan Co-Pilot SIAGA OPS"
+          aria-label="Panduan Co-Pilot KOMPAK"
           className={`fixed bottom-14 z-[95] flex w-[calc(100vw-24px)] max-w-[430px] flex-col overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-2xl sm:bottom-5 no-print ${
             dockSide === "left" ? "left-3 sm:left-14" : "right-3 sm:right-4"
           }`}
@@ -232,7 +232,7 @@ export default function CopilotOverlay() {
                 {rv.label}
               </span>
               <span className="truncate text-[11px] font-semibold text-[#475569]">
-                {currentStep.chapter} · {stepIndex + 1}/{totalSteps}
+                {currentStep.chapter} ({stepIndex + 1}/{totalSteps})
               </span>
             </div>
 
