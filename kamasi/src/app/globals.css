@@ -66,58 +66,67 @@ body {
   color: var(--siaga-navy);
 }
 
-/* Peta OpenStreetMap Terang & Bersih (Leaflet) */
-.siaga-light-map {
-  background-color: #e9eef3 !important;
+/* Peta Mapbox GL JS (Custom Studio Style SIGAP) */
+.siaga-mapbox-map {
+  background-color: #eaf1f7 !important;
 }
 
-.siaga-light-map .leaflet-tile-pane {
-  filter: saturate(72%) brightness(102%) contrast(98%);
-}
-
-.siaga-light-map .leaflet-control-attribution {
-  background: rgba(255, 255, 255, 0.9) !important;
-  color: #64748b !important;
-  border-top-left-radius: 0.5rem;
-  font-size: 10px !important;
-}
-
-.siaga-light-map .leaflet-control-attribution a {
-  color: #2563a6 !important;
-}
-
-.siaga-light-map .leaflet-control-zoom {
+.siaga-mapbox-map .mapboxgl-ctrl-group {
   border: 1px solid #e2e8f0 !important;
   border-radius: 0.75rem !important;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(23, 54, 93, 0.08) !important;
+  box-shadow: 0 4px 12px rgba(23, 54, 93, 0.1) !important;
 }
 
-.siaga-light-map .leaflet-control-zoom a {
+.siaga-mapbox-map .mapboxgl-ctrl-group button {
   background-color: #ffffff !important;
   color: #17365d !important;
-  border-bottom: 1px solid #e2e8f0 !important;
 }
 
-.siaga-light-map .leaflet-control-zoom a:hover {
+.siaga-mapbox-map .mapboxgl-ctrl-group button:hover {
   background-color: #eaf3fa !important;
-  color: #2563a6 !important;
 }
 
-.leaflet-popup-content-wrapper {
+.siaga-mapbox-map .mapboxgl-ctrl-attrib {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #64748b !important;
+  font-size: 10px !important;
+}
+
+.siaga-mapbox-map .mapboxgl-ctrl-attrib a {
+  color: #17365d !important;
+}
+
+.mapboxgl-popup-content {
   background: #ffffff !important;
   color: #334155 !important;
   border: 1px solid #e2e8f0 !important;
-  border-radius: 12px !important;
-  box-shadow: 0 8px 24px rgba(23, 54, 93, 0.12) !important;
+  border-radius: 0.75rem !important;
+  padding: 8px 11px !important;
+  box-shadow: 0 10px 26px rgba(23, 54, 93, 0.14) !important;
+  font-size: 12px !important;
 }
 
-.leaflet-popup-tip {
-  background: #ffffff !important;
+.mapboxgl-popup-tip {
+  border-top-color: #ffffff !important;
+  border-bottom-color: #ffffff !important;
 }
 
-.leaflet-popup-close-button {
-  color: #64748b !important;
+.siaga-mb-label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(20, 20, 23, 0.22);
+  color: #141417;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1.25;
+  padding: 2px 6px;
+  pointer-events: none;
 }
 
 /* Penanda kecamatan di peta operasional */
@@ -187,24 +196,156 @@ body {
   animation: siaga-pulse-ring 1.6s ease-out infinite;
 }
 
-.leaflet-tooltip.siaga-label {
-  background: rgba(255, 255, 255, 0.9);
-  border: none;
-  border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(20, 20, 23, 0.2);
-  color: #141417;
-  font-weight: 700;
-  font-size: 11px;
-  padding: 1px 6px;
+/* Penanda gunung api SVG + animasi CSS bertingkat (Normal / Waspada / Siaga / Awas) */
+.siaga-volc-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: transform 0.16s ease;
 }
 
-.leaflet-tooltip.siaga-label::before {
-  display: none;
+.siaga-mb-volcano:hover .siaga-volc-inner {
+  transform: scale(1.14);
 }
 
-.leaflet-tooltip.siaga-tip {
-  border-radius: 8px;
-  font-size: 12px;
+.siaga-volc-svg {
+  position: relative;
+  z-index: 2;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.34));
+}
+
+.siaga-volc-ring {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 1;
+  transform: translate(-50%, 30%) scale(0.55);
+}
+
+.siaga-volc-ring-waspada {
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgba(234, 179, 8, 0.72);
+  background: rgba(234, 179, 8, 0.16);
+  animation: siaga-volc-radar 3.2s ease-out infinite;
+}
+
+.siaga-volc-ring-siaga {
+  width: 30px;
+  height: 30px;
+  border: 2.2px solid rgba(234, 88, 12, 0.82);
+  background: rgba(234, 88, 12, 0.2);
+  animation: siaga-volc-radar 2s ease-out infinite;
+}
+
+.siaga-volc-ring-awas {
+  width: 34px;
+  height: 34px;
+  border: 2.5px solid rgba(220, 38, 38, 0.9);
+  background: rgba(220, 38, 38, 0.24);
+  animation: siaga-volc-radar-awas 1.45s ease-out infinite;
+}
+
+.siaga-volc-ring-delay {
+  animation-delay: 0.72s;
+}
+
+@keyframes siaga-volc-radar {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, 30%) scale(0.5);
+  }
+  75% {
+    opacity: 0;
+    transform: translate(-50%, 30%) scale(1.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 30%) scale(1.85);
+  }
+}
+
+@keyframes siaga-volc-radar-awas {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, 30%) scale(0.55);
+  }
+  80% {
+    opacity: 0;
+    transform: translate(-50%, 30%) scale(2.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 30%) scale(2.25);
+  }
+}
+
+@keyframes siaga-volc-smoke-rise {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(-2.4px);
+    opacity: 0.95;
+  }
+}
+
+@keyframes siaga-volc-glow {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.siaga-volc-smoke {
+  animation: siaga-volc-smoke-rise 3s ease-in-out infinite;
+}
+
+.siaga-volc-plume {
+  animation: siaga-volc-smoke-rise 1.9s ease-in-out infinite;
+}
+
+.siaga-volc-plume-fast {
+  animation: siaga-volc-smoke-rise 1.2s ease-in-out infinite;
+}
+
+.siaga-volc-lava {
+  animation: siaga-volc-glow 0.9s ease-in-out infinite;
+}
+
+.siaga-volc-spark {
+  animation: siaga-volc-smoke-rise 1s ease-out infinite;
+}
+
+.siaga-volc-spark-2 {
+  animation: siaga-volc-smoke-rise 1.15s ease-out 0.45s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .siaga-pulse,
+  .siaga-volc-ring-waspada,
+  .siaga-volc-ring-siaga,
+  .siaga-volc-ring-awas,
+  .siaga-volc-smoke,
+  .siaga-volc-plume,
+  .siaga-volc-plume-fast,
+  .siaga-volc-lava,
+  .siaga-volc-spark,
+  .siaga-volc-spark-2 {
+    animation: none;
+  }
 }
 
 @media print {

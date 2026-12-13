@@ -14,16 +14,20 @@ function inisial(nama: string): string {
 
 /**
  * Lambang daerah menurut kode BPS (provinsi 2 digit, kab/kota 4 digit) dari `public/lambang/`.
- * Sumber gambar: Wikimedia Commons (lihat public/lambang/README.md). Tanpa gambar: lencana inisial.
- * Gambar bersifat hiasan; nama daerah selalu ditulis di sebelahnya.
+ * Sumber gambar: Wikimedia Commons (lihat public/lambang/README.md).
+ * Kab/kota tanpa gambar memakai lambang provinsinya (diberi keterangan saat disorot); bila provinsi
+ * juga tidak ada, tampil lencana inisial. Gambar bersifat hiasan; nama daerah selalu ditulis di sebelahnya.
  */
 export function Lambang({ kode, nama, size = 36 }: { kode: string; nama: string; size?: number }) {
-  const ext = LAMBANG_DAERAH[kode];
-  if (ext) {
+  const kodeProv = kode.slice(0, 2);
+  const milikSendiri = !!LAMBANG_DAERAH[kode];
+  const pakai = milikSendiri ? kode : kode.length > 2 && LAMBANG_DAERAH[kodeProv] ? kodeProv : null;
+  if (pakai) {
     return (
       <Image
-        src={`/lambang/${kode}.${ext}`}
+        src={`/lambang/${pakai}.${LAMBANG_DAERAH[pakai]}`}
         alt=""
+        title={milikSendiri ? undefined : "Lambang provinsi"}
         width={size}
         height={size}
         unoptimized

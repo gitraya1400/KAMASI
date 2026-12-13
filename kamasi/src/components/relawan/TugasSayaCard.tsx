@@ -16,8 +16,8 @@ const TugasMap = dynamic(() => import("@/components/penugasan/TugasMap"), {
   loading: () => <div className="h-full w-full animate-pulse bg-[#F1F5F9]" />,
 });
 
-function osmLink(lat: number, lon: number) {
-  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
+function mapLocationLink(lat: number, lon: number) {
+  return `https://www.google.com/maps?q=${lat},${lon}`;
 }
 
 /** Larangan & imbauan waspada: kalimat resmi apa adanya dengan ikon Lucide (tanpa emoji). */
@@ -113,7 +113,7 @@ function Head({ t }: { t: TugasView }) {
             {t.kecName}, {shortKabName(t.kabName)}
           </span>
           {t.lat !== null && t.lon !== null && (
-            <a href={osmLink(t.lat, t.lon)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-[#2563A6] hover:underline">
+            <a href={mapLocationLink(t.lat, t.lon)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-[#2563A6] hover:underline">
               <BrandIcon name="kompas" size={16} />
               Buka peta <ExternalLink className="h-3 w-3" />
             </a>
@@ -197,7 +197,18 @@ export function TugasSayaCard({
               heightClassName="h-full"
               center={{ lat: t.lat, lon: t.lon }}
               point={{ lat: t.lat, lon: t.lon }}
-              volcano={lembar?.volcano ? { lat: lembar.volcano.lat, lon: lembar.volcano.lon, name: lembar.volcano.name } : null}
+              volcano={
+                lembar?.volcano
+                  ? {
+                      lat: lembar.volcano.lat,
+                      lon: lembar.volcano.lon,
+                      name: lembar.volcano.name,
+                      status: (["Normal", "Waspada", "Siaga", "Awas"].includes(lembar.status)
+                        ? lembar.status
+                        : "Waspada") as "Normal" | "Waspada" | "Siaga" | "Awas",
+                    }
+                  : null
+              }
               radiusKm={lembar?.radiusKm ?? null}
               zone="aman"
             />

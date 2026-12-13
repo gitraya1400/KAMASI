@@ -3,6 +3,7 @@ import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import Navbar from "@/components/layout/Navbar";
+import AppFooter from "@/components/layout/AppFooter";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -34,19 +35,7 @@ export default function RootLayout({
         <AuthProvider>
           <Navbar />
           <main className="flex-1">{children}</main>
-          <footer className="border-t border-[#E2E8F0] bg-[#F7F9FC] py-4 text-xs text-[#64748B] no-print">
-            <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
-              <div>
-                <span className="font-semibold text-[#17365D]">SIAGA OPS</span> • Sumber data kebencanaan:{" "}
-                <span className="font-medium text-[#334155]">
-                  MAGMA Indonesia, PVMBG (Badan Geologi, Kementerian ESDM)
-                </span>
-              </div>
-              <div>
-                SIAGA OPS bukan kanal peringatan resmi dan tidak menerbitkan atau mengubah status bencana.
-              </div>
-            </div>
-          </footer>
+          <AppFooter />
         </AuthProvider>
       </body>
     </html>

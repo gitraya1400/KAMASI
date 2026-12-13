@@ -1,4 +1,4 @@
-export type MapProviderId = "leaflet" | "mapbox";
+export type MapProviderId = "mapbox";
 
 export interface VolcanoMapMarker {
   code: string;

@@ -40,7 +40,7 @@ export function buildWaMessage(i: WaInput): string {
   const zona = i.tugas.zonaKrb ? ` (${i.tugas.zonaSumber === "magma" ? "zona" : "perkiraan zona"} ${i.tugas.zonaKrb})` : "";
   lines.push(`*Lokasi:* ${lokasi}${zona}`);
   if (i.tugas.lat !== null && i.tugas.lon !== null) {
-    lines.push(`https://www.openstreetmap.org/?mlat=${i.tugas.lat.toFixed(5)}&mlon=${i.tugas.lon.toFixed(5)}#map=15/${i.tugas.lat.toFixed(5)}/${i.tugas.lon.toFixed(5)}`);
+    lines.push(`https://www.google.com/maps?q=${i.tugas.lat.toFixed(5)},${i.tugas.lon.toFixed(5)}`);
   }
   lines.push("");
 

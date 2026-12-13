@@ -13,7 +13,7 @@ export interface ServerConfig {
   demoQuickLogin: boolean;
   databaseUrl: string;
   cookieSecure: boolean;
-  mapProvider: "leaflet" | "mapbox";
+  mapProvider: "mapbox";
   /** Alamat publik aplikasi untuk tautan di pesan WA (mis. https://siagaops.example). Kosong = origin permintaan. */
   publicBaseUrl: string;
 }
@@ -41,7 +41,7 @@ export function getServerConfig(): ServerConfig {
     databaseUrl:
       process.env.DATABASE_URL || "postgresql://kamasi:kamasi_dev_password@localhost:5433/kamasi",
     cookieSecure: process.env.COOKIE_SECURE === "true",
-    mapProvider: process.env.NEXT_PUBLIC_MAP_PROVIDER === "mapbox" ? "mapbox" : "leaflet",
+    mapProvider: "mapbox",
     publicBaseUrl: (process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, ""),
   };
 }

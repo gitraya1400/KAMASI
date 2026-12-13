@@ -166,7 +166,18 @@ export default function BuatTugasModal({
                     heightClassName="h-full"
                     center={{ lat: kec.lat, lon: kec.lon }}
                     point={point}
-                    volcano={lembar?.volcano ? { lat: lembar.volcano.lat, lon: lembar.volcano.lon, name: lembar.volcano.name } : null}
+                    volcano={
+                      lembar?.volcano
+                        ? {
+                            lat: lembar.volcano.lat,
+                            lon: lembar.volcano.lon,
+                            name: lembar.volcano.name,
+                            status: (["Normal", "Waspada", "Siaga", "Awas"].includes(lembar.status)
+                              ? lembar.status
+                              : "Waspada") as StatusName,
+                          }
+                        : null
+                    }
                     radiusKm={lembar?.radiusKm ?? null}
                     zone={level}
                     onPick={(lat, lon) => setPoint({ lat, lon })}

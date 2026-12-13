@@ -1,11 +1,13 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, ClipboardList, Flame, LogOut, Map, Settings2, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, ClipboardList, Flame, LogOut, Map, Users, type LucideIcon } from "lucide-react";
 import { usePipelineStream } from "@/hooks/usePipelineStream";
 import { useOpsAuth, type OpsRole } from "@/components/auth/AuthContext";
 import { ROLE_VISUAL, shortKabName } from "@/components/ui/roles";
+import { MenuAdmin } from "@/components/admin/menuAdmin";
 
 const NAV_BY_ROLE: Record<OpsRole, Array<{ href: string; label: string; icon: LucideIcon }>> = {
   esdm: [
@@ -18,7 +20,7 @@ const NAV_BY_ROLE: Record<OpsRole, Array<{ href: string; label: string; icon: Lu
     { href: "/dasbor", label: "Dasbor", icon: BarChart3 },
   ],
   relawan: [{ href: "/relawan", label: "Tugas Saya", icon: ClipboardList }],
-  admin: [{ href: "/admin", label: "Pengaturan", icon: Settings2 }],
+  admin: [], // menu admin (5 tab) dirender oleh <MenuAdmin />
 };
 
 export default function Navbar() {
@@ -27,6 +29,8 @@ export default function Navbar() {
   const { user, logout } = useOpsAuth();
   const onLogin = pathname === "/masuk";
   const { status } = usePipelineStream({ enabled: !onLogin && !!user });
+
+  if (onLogin) return null;
 
   const items = user ? NAV_BY_ROLE[user.role] : [];
   const rv = user ? ROLE_VISUAL[user.role] : null;
@@ -54,6 +58,12 @@ export default function Navbar() {
           </div>
           <span className="text-base font-bold tracking-tight text-[#17365D]">SIAGA OPS</span>
         </Link>
+
+        {user?.role === "admin" && (
+          <Suspense fallback={null}>
+            <MenuAdmin varian="baris" />
+          </Suspense>
+        )}
 
         {items.length > 0 && (
           <nav className="flex items-center gap-1">
@@ -101,16 +111,24 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => void doLogout()}
-              title="Keluar"
-              className="rounded-xl border border-[#E2E8F0] bg-white p-2 text-[#64748B] hover:border-[#DC3F3F]/40 hover:bg-rose-50 hover:text-[#DC3F3F]"
+              title="Keluar atau ganti peran"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-2 text-xs font-semibold text-[#334155] transition hover:border-[#DC3F3F]/40 hover:bg-rose-50 hover:text-[#DC3F3F]"
             >
               <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
         ) : (
           <div />
         )}
       </div>
+      {user?.role === "admin" && (
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:hidden">
+          <Suspense fallback={null}>
+            <MenuAdmin varian="gulir" />
+          </Suspense>
+        </div>
+      )}
     </header>
   );
 }

@@ -1,81 +1,250 @@
 "use client";
 
-import { BellRing, Eye, PhoneOff, Siren, TriangleAlert } from "lucide-react";
-import type { QueueItem } from "@/lib/ops/queue";
+import {
+  BellRing,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Eye,
+  PhoneOff,
+  RotateCcw,
+  Siren,
+  TriangleAlert,
+} from "lucide-react";
+import type { QueueItem, Stage } from "@/lib/ops/queue";
 import { LateBar, StageStepper } from "@/components/ui/bits";
-import { HAZARD_VISUAL, TIER_VISUAL, fmtDur } from "@/components/ui/tokens";
+import { HAZARD_VISUAL, STAGES, STAGE_INDEX, TIER_VISUAL, fmtDur } from "@/components/ui/tokens";
 import { shortKabName } from "@/components/ui/roles";
+
+function stageLabel(stage: Stage): string {
+  const s = STAGES[STAGE_INDEX[stage]];
+  return `${s.label} (${s.id})`;
+}
 
 export default function QueueList({
   items,
   selectedKey,
   onSelect,
+  showEventLabel = false,
+  hasActiveFilter = false,
+  onResetFilter,
 }: {
   items: QueueItem[];
   selectedKey: string | null;
   onSelect: (key: string) => void;
+  /** Tampilkan nama kejadian pada tiap kartu bila sedang menampilkan lebih dari 1 lembar aktif */
+  showEventLabel?: boolean;
+  hasActiveFilter?: boolean;
+  onResetFilter?: () => void;
 }) {
   if (items.length === 0) {
     return (
-      <div className="flex h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4D0C8] text-[#71717A]">
-        <Eye className="h-6 w-6" />
-        <span className="text-sm font-semibold">Tidak ada wilayah dalam antrean</span>
+      <div className="flex h-52 flex-col items-center justify-center gap-2.5 px-4 text-center text-[#64748B]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F1F5F9] text-[#64748B]">
+          <Eye className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-[#334155]">
+            {hasActiveFilter ? "Tidak ada wilayah sesuai filter" : "Belum ada wilayah dalam antrean"}
+          </p>
+          <p className="mt-0.5 text-xs text-[#64748B]">
+            {hasActiveFilter
+              ? "Coba ubah filter atau kata kunci pencarian."
+              : "Wilayah akan muncul saat ada rekomendasi aktif."}
+          </p>
+        </div>
+        {hasActiveFilter && onResetFilter && (
+          <button
+            type="button"
+            onClick={onResetFilter}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#17365D] transition hover:border-[#2563A6] hover:bg-[#EAF3FA]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset filter
+          </button>
+        )}
       </div>
     );
   }
 
+  // Hitung jumlah per tingkat agar header grup informatif
+  const tierCounts = items.reduce<Record<string, number>>((acc, it) => {
+    acc[it.tier] = (acc[it.tier] ?? 0) + 1;
+    return acc;
+  }, {});
+
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="space-y-2 p-3">
       {items.map((it, idx) => {
         const tv = TIER_VISUAL[it.tier];
-        const hz = HAZARD_VISUAL[it.hazard];
+        const hz = HAZARD_VISUAL[it.hazard] ?? HAZARD_VISUAL.VOLCANO;
         const header = idx === 0 || items[idx - 1].tier !== it.tier;
         const selected = it.key === selectedKey;
         const d = it.dispatch;
+        const done = it.stage === "T2" || it.stage === "T3";
+        const finished = it.stage === "T3";
+
+        const badges: Array<{
+          key: string;
+          label: string;
+          icon: typeof Eye;
+          bg: string;
+          fg: string;
+        }> = [];
+        if (it.v) {
+          badges.push({
+            key: "v",
+            label: it.vCount > 1 ? `Laporan (V) ×${it.vCount}` : "Laporan (V)",
+            icon: Eye,
+            bg: "#DBEAFE",
+            fg: "#1E40AF",
+          });
+        }
+        if (d?.escalatedAt && !d.t2) {
+          badges.push({
+            key: "esc",
+            label: "Dieskalasi",
+            icon: Siren,
+            bg: "#FEE2E2",
+            fg: "#B91C1C",
+          });
+        } else if (d?.pengingatAt && !d.t2) {
+          badges.push({
+            key: "rem",
+            label: "Pengingat terkirim",
+            icon: BellRing,
+            bg: "#FEF3C7",
+            fg: "#92400E",
+          });
+        }
+        if (d?.kendala && !d.t2) {
+          badges.push({
+            key: "kendala",
+            label: "Ada kendala",
+            icon: TriangleAlert,
+            bg: "#FEF3C7",
+            fg: "#92400E",
+          });
+        }
+        if (!d) {
+          badges.push({
+            key: "nocontact",
+            label: "Kontak belum diatur",
+            icon: PhoneOff,
+            bg: "#F1F5F9",
+            fg: "#475569",
+          });
+        }
+
         return (
           <li key={it.key}>
             {header && (
-              <div className="mb-1 mt-2 flex items-center gap-2 first:mt-0">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: tv.color }} />
-                <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: tv.ink }}>
-                  {tv.label}
+              <div className="mb-1.5 mt-2.5 flex items-center justify-between px-0.5 first:mt-0">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: tv.color }} />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    Prioritas {tv.label}
+                  </span>
+                </div>
+                <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#475569]">
+                  {tierCounts[it.tier]}
                 </span>
               </div>
             )}
+
             <button
               type="button"
               onClick={() => onSelect(it.key)}
-              className={`group flex w-full items-stretch overflow-hidden rounded-xl border bg-white text-left transition hover:shadow-md ${
-                selected ? "ring-2 ring-[#141417]" : ""
+              className={`group flex w-full items-stretch overflow-hidden rounded-xl border text-left transition ${
+                selected
+                  ? "border-[#17365D] bg-[#F8FBFF] ring-2 ring-[#17365D]/15"
+                  : "border-[#E2E8F0] bg-white hover:border-[#94A3B8] hover:bg-[#FAFBFD]"
               }`}
-              style={{ borderColor: it.overdue ? "#FCA5A5" : "#E6E4DF" }}
             >
-              <span className="w-1.5 shrink-0" style={{ backgroundColor: tv.color }} />
+              <span className="w-1 shrink-0" style={{ backgroundColor: tv.color }} />
+
               <div className="flex min-w-0 flex-1 flex-col gap-2 px-3 py-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <hz.icon className="h-4 w-4 shrink-0" style={{ color: hz.color }} />
-                    <span className="truncate text-[15px] font-bold text-[#141417]">{it.kecName}</span>
-                    <span className="hidden truncate text-xs text-[#71717A] sm:inline">{shortKabName(it.kabName)}</span>
+                {/* Baris 1: Nama wilayah + status waktu */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-bold text-[#0F172A] group-hover:text-[#17365D]">
+                        {it.kecName}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#64748B]">
+                      <span className="truncate">{shortKabName(it.kabName)}</span>
+                      {showEventLabel && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1 truncate font-medium text-[#475569]">
+                            <hz.icon className="h-3 w-3 shrink-0" style={{ color: hz.color }} />
+                            <span className="truncate max-w-[140px]">
+                              {it.lembarTitle.replace(/^\[SIMULASI\]\s*/, "")}
+                            </span>
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
+
                   <div className="flex shrink-0 items-center gap-1">
-                    {it.v && <Eye className="h-4 w-4 text-[#2563EB]" aria-label="Ada laporan terverifikasi" />}
-                    {d?.kendala && !d.t2 && <TriangleAlert className="h-4 w-4 text-[#D97706]" aria-label="Ada kendala" />}
-                    {d?.escalatedAt && !d.t2 && <Siren className="h-4 w-4 text-[#DC2626]" aria-label="Dieskalasi" />}
-                    {d?.pengingatAt && !d.escalatedAt && !d.t2 && <BellRing className="h-4 w-4 text-[#F59E0B]" aria-label="Pengingat terkirim" />}
-                    {!d && <PhoneOff className="h-4 w-4 text-[#71717A]" aria-label="Belum ada kontak" />}
+                    {finished ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F6EF] px-2 py-0.5 text-[11px] font-bold text-[#0F8A5F]">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Selesai
+                      </span>
+                    ) : it.overdue ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE2E2] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#B91C1C]">
+                        <Clock className="h-3 w-3" />
+                        Lewat · {fmtDur(it.minutesSinceT0)}
+                      </span>
+                    ) : done ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF3FA] px-2 py-0.5 text-[11px] font-bold text-[#17365D]">
+                        Ditindak
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#475569]">
+                        <Clock className="h-3 w-3 text-[#64748B]" />
+                        {fmtDur(it.minutesSinceT0)}
+                      </span>
+                    )}
+                    <ChevronRight className="h-4 w-4 text-[#CBD5E1] transition group-hover:translate-x-0.5 group-hover:text-[#2563A6]" />
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <StageStepper stage={it.stage} overdue={it.overdue} size="sm" />
-                  <LateBar L={it.L} done={it.stage === "T2" || it.stage === "T3"} className="flex-1" />
-                  <span
-                    className="w-16 shrink-0 text-right text-xs font-bold tabular-nums"
-                    style={{ color: it.overdue ? "#DC2626" : "#52525B" }}
-                  >
-                    {it.stage === "T2" || it.stage === "T3" ? "✓" : fmtDur(it.minutesSinceT0)}
-                  </span>
+
+                {/* Baris 2: Tahap saat ini + stepper ringkas (bar waktu tipis hanya jika belum T2) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span
+                      className="font-semibold"
+                      style={{ color: finished ? "#0F8A5F" : it.overdue ? "#B91C1C" : "#64748B" }}
+                    >
+                      {stageLabel(it.stage)}
+                    </span>
+                    <StageStepper stage={it.stage} overdue={it.overdue} size="sm" />
+                  </div>
+                  {!done && <LateBar L={it.L} done={false} className="h-1" />}
                 </div>
+
+                {/* Baris 3: Penanda tambahan berlabel jelas */}
+                {badges.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {badges.map((b) => {
+                      const Icon = b.icon;
+                      return (
+                        <span
+                          key={b.key}
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                          style={{ backgroundColor: b.bg, color: b.fg }}
+                        >
+                          <Icon className="h-3 w-3 shrink-0" />
+                          {b.label}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </button>
           </li>

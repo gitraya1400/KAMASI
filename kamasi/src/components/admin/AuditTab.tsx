@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, Download, Loader2, Search } from "lucide-react";
-import { ROLE_VISUAL } from "@/components/ui/roles";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronDown, Download, History, ListFilter, Loader2, Lock, Search, Users, X } from "lucide-react";
 import type { OpsRole } from "@/components/auth/AuthContext";
+import { Combobox, type ComboboxOption } from "@/components/admin/easyui/Combobox";
+import { TidakDitemukan } from "@/components/admin/KeadaanMaskot";
+import { Galat, LencanaPeran, btnOutline, inputCls, visualPeranAdmin } from "@/components/admin/formAdmin";
 
 interface Row {
   id: string;
@@ -57,10 +59,10 @@ const ROLES: OpsRole[] = ["esdm", "pemda", "relawan", "admin"];
 function JsonBox({ title, v, tone }: { title: string; v: unknown; tone: string }) {
   return (
     <div className="min-w-0 flex-1">
-      <div className="mb-1 text-[11px] font-extrabold uppercase tracking-wide" style={{ color: tone }}>
+      <div className="mb-1 text-[13px] font-semibold" style={{ color: tone }}>
         {title}
       </div>
-      <pre className="max-h-64 overflow-auto rounded-lg bg-[#FAFAF9] p-2 text-[11px] leading-snug text-[#3F3F46]">
+      <pre className="max-h-64 overflow-auto rounded-lg border border-[#E2E8F0] bg-white p-2.5 text-[13px] leading-snug text-[#334155]">
         {v === null || v === undefined ? "—" : JSON.stringify(v, null, 2)}
       </pre>
     </div>
@@ -73,21 +75,19 @@ const tampil = (v: unknown) => (v === null || v === undefined ? "—" : typeof v
 /** Bila sebelum & sesudah sama-sama objek: tampilkan hanya isian yang berubah (lama → baru). */
 function Rincian({ before, after }: { before: unknown; after: unknown }) {
   if (isObj(before) && isObj(after)) {
-    const keys = Array.from(new Set([...Object.keys(before), ...Object.keys(after)])).filter(
-      (k) => JSON.stringify(before[k]) !== JSON.stringify(after[k])
-    );
+    const keys = Array.from(new Set([...Object.keys(before), ...Object.keys(after)])).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
     return (
-      <div className="px-3 pb-3">
+      <div className="bg-[#F7F9FC] px-4 py-3">
         {keys.length === 0 ? (
-          <div className="text-xs font-semibold text-[#A1A1AA]">Tidak ada isian yang berubah.</div>
+          <div className="text-[13px] text-[#64748B]">Tidak ada isian yang berubah.</div>
         ) : (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             {keys.map((k) => (
-              <div key={k} className="flex flex-wrap items-center gap-2 rounded-lg bg-[#FAFAF9] px-2 py-1 text-xs">
-                <span className="w-30 shrink-0 font-bold text-[#52525B]">{k}</span>
-                <span className="rounded bg-[#FEF2F2] px-1.5 py-0.5 font-mono text-[#B91C1C] line-through">{tampil(before[k])}</span>
-                <span className="text-[#A1A1AA]">→</span>
-                <span className="rounded bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[#15803D]">{tampil(after[k])}</span>
+              <div key={k} className="flex flex-wrap items-center gap-2 text-[13px]">
+                <span className="w-32 shrink-0 font-semibold text-[#334155]">{k}</span>
+                <span className="rounded-md bg-[#DC3F3F]/10 px-2 py-0.5 font-mono text-[#334155] line-through decoration-[#DC3F3F]">{tampil(before[k])}</span>
+                <span className="text-[#94A3B8]">→</span>
+                <span className="rounded-md bg-[#26966F]/12 px-2 py-0.5 font-mono text-[#17365D]">{tampil(after[k])}</span>
               </div>
             ))}
           </div>
@@ -96,9 +96,9 @@ function Rincian({ before, after }: { before: unknown; after: unknown }) {
     );
   }
   return (
-    <div className="flex flex-col gap-2 px-3 pb-3 sm:flex-row">
-      {before !== null && before !== undefined && <JsonBox title="Sebelum" v={before} tone="#B91C1C" />}
-      {after !== null && after !== undefined && <JsonBox title={before ? "Sesudah" : "Isi"} v={after} tone="#15803D" />}
+    <div className="flex flex-col gap-3 bg-[#F7F9FC] px-4 py-3 sm:flex-row">
+      {before !== null && before !== undefined && <JsonBox title="Sebelum" v={before} tone="#DC3F3F" />}
+      {after !== null && after !== undefined && <JsonBox title={before ? "Sesudah" : "Isi"} v={after} tone="#26966F" />}
     </div>
   );
 }
@@ -158,80 +158,107 @@ export default function AuditTab() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const aksiOptions = useMemo<ComboboxOption[]>(
+    () => [
+      { value: "", label: "Semua aksi", short: "Aksi", icon: <ListFilter className="size-4 text-[#64748B]" /> },
+      ...actions.map((a) => ({ value: a.action, label: labelAksi(a.action), trailing: a.n.toLocaleString("id-ID") })),
+    ],
+    [actions]
+  );
+  const peranOptions: ComboboxOption[] = [
+    { value: "", label: "Semua peran", short: "Peran", icon: <Users className="size-4 text-[#64748B]" /> },
+    ...ROLES.map((r) => {
+      const v = visualPeranAdmin(r);
+      return { value: r, label: v.label, icon: <v.icon className="size-4" style={{ color: v.ikon }} /> };
+    }),
+  ];
+  const adaSaringan = !!(q.trim() || action || role);
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E6E4DF] bg-white p-2">
-        <div className="relative min-w-[180px] flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#A1A1AA]" />
-          <input
-            className="w-full rounded-xl border border-[#E4E4E7] py-2 pl-8 pr-3 text-sm outline-none focus:border-[#141417]"
-            placeholder="Cari pelaku atau data…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-xl bg-[#EAF3FA] text-[#2563A6]">
+            <History className="size-5" />
+          </span>
+          <div>
+            <div className="text-[26px] font-bold leading-none tabular-nums text-[#17365D]">{total.toLocaleString("id-ID")}</div>
+            <div className="mt-1 flex items-center gap-1 text-[13px] text-[#64748B]">
+              <Lock className="size-3.5" /> catatan, tidak bisa diubah atau dihapus
+            </div>
+          </div>
         </div>
-        <select className="rounded-xl border border-[#E4E4E7] bg-white px-3 py-2 text-sm font-semibold" value={action} onChange={(e) => setAction(e.target.value)}>
-          <option value="">Semua aksi</option>
-          {actions.map((a) => (
-            <option key={a.action} value={a.action}>
-              {labelAksi(a.action)} ({a.n})
-            </option>
-          ))}
-        </select>
-        <div className="flex gap-1">
-          {ROLES.map((r) => {
-            const rv = ROLE_VISUAL[r];
-            const on = role === r;
-            return (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRole(on ? "" : r)}
-                className="flex items-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-bold transition"
-                style={on ? { backgroundColor: rv.color, borderColor: rv.color, color: "#fff" } : { borderColor: "#E4E4E7", color: rv.ink }}
-              >
-                <rv.icon className="h-3.5 w-3.5" />
-                {rv.label}
-              </button>
-            );
-          })}
-        </div>
-        <a
-          href={`/api/admin/audit?${params({ format: "csv" })}`}
-          className="ml-auto flex items-center gap-1.5 rounded-xl bg-[#141417] px-3 py-2 text-sm font-bold text-white"
-        >
-          <Download className="h-4 w-4" /> CSV
+        <a href={`/api/admin/audit?${params({ format: "csv" })}`} className={btnOutline}>
+          <Download className="size-4" /> Unduh CSV
         </a>
       </div>
 
-      <div className="flex items-baseline gap-2 px-1">
-        <span className="text-2xl font-black tabular-nums text-[#141417]">{total.toLocaleString("id-ID")}</span>
-        <span className="text-sm font-semibold text-[#71717A]">catatan · tidak bisa diubah atau dihapus</span>
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+        <div className="relative col-span-2 sm:w-80">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#64748B]" />
+          <input type="search" className={`${inputCls} pl-9`} placeholder="Cari pelaku atau data…" aria-label="Cari pelaku atau data" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <Combobox
+          className="sm:w-64"
+          aria-label="Saring aksi"
+          options={aksiOptions}
+          value={action}
+          onValueChange={setAction}
+          searchPlaceholder="Cari aksi…"
+          highlighted={!!action}
+        />
+        <Combobox className="sm:w-44" searchable={false} aria-label="Saring peran" options={peranOptions} value={role} onValueChange={setRole} highlighted={!!role} />
+        {adaSaringan && (
+          <button
+            type="button"
+            onClick={() => {
+              setQ("");
+              setAction("");
+              setRole("");
+            }}
+            className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 justify-self-start rounded-xl px-3 text-[14px] font-semibold text-[#2563A6] transition hover:bg-[#EAF3FA]"
+          >
+            <X className="size-4" /> Hapus saringan
+          </button>
+        )}
       </div>
 
-      {err && <div className="rounded-xl bg-[#FEF2F2] px-3 py-2 text-sm font-semibold text-[#B91C1C]">{err}</div>}
+      {err && <Galat>{err}</Galat>}
 
-      <div className="overflow-hidden rounded-2xl border border-[#E6E4DF] bg-white">
-        {rows.length === 0 && !loading && <div className="p-8 text-center text-sm font-semibold text-[#A1A1AA]">Tidak ada catatan.</div>}
+      <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+        {rows.length === 0 && !loading && (
+          <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <TidakDitemukan judul="Tidak ada catatan" />
+          </div>
+        )}
+        {rows.length === 0 && loading && (
+          <div className="flex justify-center py-14">
+            <Loader2 className="size-6 animate-spin text-[#2563A6]" />
+          </div>
+        )}
         {rows.map((r) => {
-          const rv = ROLE_VISUAL[r.actor_role as OpsRole];
           const isOpen = open === r.id;
+          const waktu = new Date(r.created_at);
           return (
-            <div key={r.id} className="border-b border-[#F4F4F5] last:border-0">
-              <button type="button" onClick={() => setOpen(isOpen ? null : r.id)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-[#FAFAF9]">
-                <span className="w-[92px] shrink-0 text-xs tabular-nums text-[#71717A]">
-                  {new Date(r.created_at).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+            <div key={r.id} className="border-b border-[#E2E8F0] last:border-0">
+              <button
+                type="button"
+                onClick={() => setOpen(isOpen ? null : r.id)}
+                aria-expanded={isOpen}
+                className={`flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-[#F7F9FC] ${isOpen ? "bg-[#F7F9FC]" : ""}`}
+              >
+                <span className="w-16 shrink-0 leading-tight tabular-nums">
+                  <span className="block text-[15px] font-semibold text-[#17365D]">{waktu.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</span>
+                  <span className="block text-[13px] text-[#64748B]">{waktu.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span>
                 </span>
-                <span
-                  className="hidden w-[76px] shrink-0 items-center justify-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold sm:inline-flex"
-                  style={rv ? { color: rv.ink, backgroundColor: rv.soft } : { color: "#52525B", backgroundColor: "#F4F4F5" }}
-                >
-                  {rv ? <rv.icon className="h-3 w-3" /> : null}
-                  {rv?.label ?? (r.actor_role === "system" ? "Sistem" : r.actor_role)}
+                <span className="hidden sm:inline-flex">
+                  <LencanaPeran role={r.actor_role} className="w-24 justify-center" />
                 </span>
-                <span className="w-[150px] shrink-0 truncate text-sm font-bold text-[#141417] sm:w-[210px]">{labelAksi(r.action)}</span>
-                <span className="min-w-0 flex-1 truncate text-xs text-[#71717A]">{r.actor_email}</span>
-                <ChevronDown className={`h-4 w-4 shrink-0 text-[#A1A1AA] transition ${isOpen ? "rotate-180" : ""}`} />
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-[15px] font-semibold text-[#17365D]">{labelAksi(r.action)}</span>
+                  <span className="mt-0.5 block truncate text-[13px] text-[#64748B]">{r.actor_email}</span>
+                </span>
+                <ChevronDown className={`size-5 shrink-0 text-[#94A3B8] transition-transform ${isOpen ? "rotate-180" : ""}`} />
               </button>
               {isOpen && <Rincian before={r.before_json} after={r.after_json} />}
             </div>
@@ -239,17 +266,17 @@ export default function AuditTab() {
         })}
       </div>
 
-      {(next || loading) && (
-        <div className="flex justify-center">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => void load(next)}
-            className="flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-4 py-2 text-sm font-bold text-[#52525B]"
-          >
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Muat lagi
-          </button>
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-[14px] text-[#64748B]">
+          <span className="tabular-nums">
+            <span className="font-semibold text-[#17365D]">{rows.length.toLocaleString("id-ID")}</span> dari {total.toLocaleString("id-ID")} catatan
+          </span>
+          {(next || loading) && (
+            <button type="button" disabled={loading} onClick={() => void load(next)} className={btnOutline}>
+              {loading && <Loader2 className="size-4 animate-spin" />}
+              Tampilkan lebih banyak
+            </button>
+          )}
         </div>
       )}
     </div>
