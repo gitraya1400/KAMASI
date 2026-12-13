@@ -5,7 +5,7 @@ Sesuai Bagian 9 Ketentuan Teknis dan Keamanan MAGMA API Hackathon 2026, berikut 
 | Asisten | Dipakai untuk | Tanggung jawab tim |
 |---|---|---|
 | Google DeepMind Antigravity (asisten pengodean) | Tahap awal proyek (versi KAMASI): menelaah dokumentasi MAGMA Open API v2, kerangka proxy/cache/pembatas laju, skema awal, adapter peta | Kode ditinjau dan diuji tim |
-| Claude Code (Anthropic, model Claude) | Tahap SIAGA OPS (10–13 Des 2026): penyusunan ulang skema dan akses per peran, alur lembar T0–T3 dan eskalasi, skor R/L/V, ekstraktor usulan B dan pemeriksa aturannya, guardrail zona, halaman per peran, uji unit dan ujung-ke-ujung, ekspor snapshot MAGMA, penelusuran sumber data uji mundur, dan draf dokumentasi | Keputusan desain mengikuti `SIAGA_OPS_ULTIMATE_GUIDE.md` milik tim; hasil diuji lewat `npm test`, `npm run test:e2e`, dan uji manual per fase (`CHECKPOINT.md`) |
+| Claude Code (Anthropic, model Claude) | Tahap SIAGA OPS (10–13 Des 2026): penyusunan ulang skema dan akses per peran, alur lembar T0–T3 dan eskalasi, skor R/L/V, ekstraktor usulan B dan pemeriksa aturannya, guardrail zona, halaman per peran, uji unit dan ujung-ke-ujung, ekspor snapshot MAGMA, penelusuran sumber data uji mundur, dan draf dokumentasi | Keputusan desain mengikuti panduan internal tim; hasil diuji lewat `npm test`, `npm run test:e2e`, dan uji manual per fase |
 
 ## Batas penggunaan AI
 

@@ -1,8 +1,10 @@
-# SIAGA OPS
+# KOMPAK: panduan teknis
+
+Ringkasan proyek, peran, alur kerja, dan tech stack ada di [README utama](../README.md). Dokumen ini berisi cara menjalankan, akun demo, mode data, pengujian, dan struktur kode.
 
 **Jalur cepat tindak lanjut rekomendasi mitigasi bencana geologi.** Rekomendasi resmi PVMBG dari MAGMA Indonesia diteruskan ke kontak pemerintah daerah. Konfirmasinya dilacak (diterima → ditindaklanjuti → selesai) dan dieskalasi bila terlambat. Relawan dihubungkan lewat tugas yang aman dari zona larangan.
 
-> SIAGA OPS **bukan kanal peringatan resmi** dan tidak menerbitkan atau mengubah status bencana. Sumber data kebencanaan: **MAGMA Indonesia, PVMBG (Badan Geologi, Kementerian ESDM)**. Akun, kontak, dan laporan di demo ini berlabel **SIMULASI**.
+> KOMPAK **bukan kanal peringatan resmi PVMBG** dan tidak menerbitkan atau mengubah status bencana. Sumber data kebencanaan: **MAGMA Indonesia, PVMBG (Badan Geologi, Kementerian ESDM)**. Akun, kontak, dan laporan di demo ini berlabel **SIMULASI**.
 
 Dibuat untuk MAGMA API Hackathon 2026.
 
@@ -21,7 +23,7 @@ Dibuat untuk MAGMA API Hackathon 2026.
 
 | Halaman | Rute | Peran | Isi |
 |---|---|---|---|
-| Masuk | `/masuk` | Semua | Pilih peran demo (satu klik) atau masuk dengan email |
+| Masuk | `/masuk` | Semua | Mulai Auto-Demo, pilih peran demo (satu klik), atau masuk dengan email |
 | Peta & Antrean | `/peta` | ESDM (semua wilayah), Pemda (wilayahnya + aksi) | Peta berwarna menurut prioritas, antrean terurut, kartu lima unsur, tombol T1/T2/T3, ringkasan 1 halaman |
 | Penugasan | `/penugasan` | Pemda | Buat tugas relawan dengan cek zona larangan, pesan WhatsApp (`wa.me`) |
 | Dasbor | `/dasbor` | ESDM, Pemda | Progres tindak lanjut wilayah, peringkat respon, dan verifikasi laporan lapangan |
@@ -37,6 +39,7 @@ Butuh Docker Desktop / Docker Engine dengan Compose v2.
 ```bash
 cd kamasi
 cp .env.example .env.local      # ganti AUTH_SECRET dan PHONE_PEPPER dengan string acak
+echo "NEXT_PUBLIC_MAPBOX_TOKEN=pk.isi_token_anda" > .env.production   # token peta, dibaca saat build
 docker compose up --build
 ```
 
@@ -44,7 +47,8 @@ Buka <http://localhost:3000>, lalu pilih peran di halaman **Masuk**.
 
 - Basis data PostgreSQL 16 + PostGIS dibuat otomatis (port host `5433`). Saat pertama kali jalan, aplikasi mengisi data dari snapshot MAGMA dan data demo SIMULASI.
 - Bawaan `DATA_MODE=snapshot`: tidak perlu kredensial MAGMA dan tidak memanggil API MAGMA.
-- `DEMO_QUICK_LOGIN=true` di `.env.example` menyalakan masuk satu klik di dalam Docker. Isi `false` untuk penggunaan sungguhan.
+- `DEMO_QUICK_LOGIN=true` di `.env.example` menyalakan masuk satu klik dan Auto-Demo di dalam Docker. Isi `false` untuk penggunaan sungguhan.
+- Token Mapbox (`NEXT_PUBLIC_MAPBOX_TOKEN`) ditanam ke kode saat build, sedangkan `.env.local` tidak ikut ke image Docker. Karena itu token diisi di `.env.production`.
 
 ## Menjalankan untuk pengembangan
 
@@ -52,7 +56,7 @@ Butuh Node.js 20 atau 22.
 
 ```bash
 cd kamasi
-cp .env.example .env.local
+cp .env.example .env.local       # isi NEXT_PUBLIC_MAPBOX_TOKEN agar peta tampil
 docker compose up -d postgres    # hanya basis data
 npm install
 npm run dev
@@ -71,7 +75,7 @@ Sandi semua akun: nilai `DEMO_STAFF_PASSWORD` di `.env.local` (bawaan `siaga-ops
 | Relawan | `relawan.td@siagaops.local` | Tanah Datar, Padang Panjang |
 | Relawan | `relawan.padang@siagaops.local` | Padang |
 | Relawan | `relawan.sumbar@siagaops.local` | Agam, Solok, Tanah Datar, Bukittinggi, Padang, Padang Panjang |
-| Admin | `admin@siagaops.local` | — |
+| Admin | `admin@siagaops.local` | - |
 
 Data demo bisa diulang dari awal lewat tombol **Demo → Ulang skenario** (peran ESDM). Data MAGMA dan jejak audit tidak ikut terhapus.
 
@@ -100,9 +104,7 @@ npm run lint
 |---|---|
 | [`docs/METODOLOGI.md`](docs/METODOLOGI.md) | Rekomendasi A/B, skor R/L/V, guardrail zona, pengukuran M1–M6 dan hasilnya, keterbatasan |
 | [`docs/API_USAGE_MAGMA.md`](docs/API_USAGE_MAGMA.md) | Endpoint MAGMA yang dipakai, jadwal, kuota, cache |
-| [`docs/PIPELINE_DATA.md`](docs/PIPELINE_DATA.md) | Alur data dari MAGMA sampai lembar dan eskalasi |
-| [`docs/DATABASE.md`](docs/DATABASE.md) | Rancangan basis data dan aturan akses |
-| [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) | Kontrol keamanan dan hasil pemeriksaan dependensi |
+| [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) | Kontrol keamanan dan hasil pemindaian kerentanan dependensi (`npm audit`, `pip-audit`) |
 | [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) | Pustaka, layanan, dan dataset beserta lisensinya |
 | [`docs/AI_USAGE.md`](docs/AI_USAGE.md) | Penggunaan asisten AI selama pengembangan |
 
@@ -117,14 +119,16 @@ kamasi/
 ├─ src/lib/siagaops/   skor R/L/V, ekstraktor rekomendasi, matriks Permen ESDM 15/2011
 ├─ src/lib/ops/        antrean, eskalasi τ, zona, penugasan, pesan WA, audit, admin
 ├─ src/lib/eval/       pemeriksa aturan usulan B, uji mundur, set uji emas
+├─ src/lib/copilot/    Auto-Demo Co-Pilot: naskah interlude dan sandbox di cache browser
 ├─ data/               snapshot MAGMA, gazetteer, data uji mundur, kandidat uji emas
 ├─ db/                 skema PostgreSQL/PostGIS
-├─ scripts/            pembuat kandidat & pengimpor label uji emas
+├─ scripts/            uji emas (TypeScript) dan pengolah gazetir/WorldPop (Python, requirements.txt)
 └─ tests/              uji unit dan uji ujung-ke-ujung
 ```
 
 ## Atribusi dan lisensi
 
 - Data kebencanaan geologi: **MAGMA Indonesia, PVMBG** (Badan Geologi, Kementerian ESDM).
-- Peta dasar: © OpenStreetMap contributors (ODbL).
+- Peta dasar: © Mapbox, © OpenStreetMap contributors.
+- Penduduk: WorldPop (www.worldpop.org), CC BY 4.0.
 - Lisensi kode: **belum ditetapkan**. Menunggu arahan panitia (MIT atau Apache-2.0).
