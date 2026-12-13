@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { AdminSettings } from "@/lib/ops/admin";
 import KontakTab from "@/components/admin/KontakTab";
 import AkunTab from "@/components/admin/AkunTab";
 import TauTab from "@/components/admin/TauTab";
 import AuditTab from "@/components/admin/AuditTab";
 import IntegrasiTab from "@/components/admin/IntegrasiTab";
-import { btnOutline } from "@/components/admin/formAdmin";
+import { GagalMuat } from "@/components/admin/KeadaanMaskot";
 import { PolaJaring } from "@/components/ui/PolaJaring";
 import { tabAdmin } from "@/components/admin/menuAdmin";
 
@@ -40,15 +40,7 @@ export default function AdminView() {
     return (
       <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-[#64748B]">
         {error ? (
-          <>
-            <span className="grid size-14 place-items-center rounded-full bg-[#DC3F3F]/10 text-[#DC3F3F]">
-              <AlertTriangle className="size-7" />
-            </span>
-            <span className="text-[15px] font-semibold text-[#17365D]">{error}</span>
-            <button type="button" onClick={() => void load()} className={btnOutline}>
-              Coba lagi
-            </button>
-          </>
+          <GagalMuat pesan={error} onCoba={() => void load()} />
         ) : (
           <Loader2 className="size-8 animate-spin text-[#2563A6]" />
         )}

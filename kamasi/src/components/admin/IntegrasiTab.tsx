@@ -26,7 +26,9 @@ import {
 } from "lucide-react";
 import type { PipelineTelemetry } from "@/lib/pipeline/geoBatch";
 import { IlustrasiDatabase } from "@/components/admin/ilustrasi";
-import { Galat, Lencana, btnOutline, type Nada } from "@/components/admin/formAdmin";
+import { GagalMuat } from "@/components/admin/KeadaanMaskot";
+import { Maskot } from "@/components/ui/Maskot";
+import { Lencana, type Nada } from "@/components/admin/formAdmin";
 
 /* ------------------------------------------------------------------ */
 /*  Definisi sumber, keluaran, dan label                               */
@@ -345,11 +347,8 @@ export default function IntegrasiTab() {
 
   if (!t) {
     return err ? (
-      <div className="space-y-3">
-        <Galat>{err}</Galat>
-        <button type="button" onClick={() => void muat()} className={btnOutline}>
-          Coba lagi
-        </button>
+      <div className="grid place-items-center rounded-xl border border-[#E2E8F0] bg-white px-6 py-14">
+        <GagalMuat pesan={err} onCoba={() => void muat()} />
       </div>
     ) : (
       <div className="grid place-items-center rounded-xl border border-[#E2E8F0] bg-white py-16 text-[#64748B]">
@@ -379,10 +378,13 @@ export default function IntegrasiTab() {
     <div className="space-y-5">
       <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="text-[20px] font-semibold text-[#17365D]">Integrasi data MAGMA Indonesia</h2>
-            <div className="mt-3">
-              <StatusUtama t={t} sekarang={sekarang} />
+          <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+            <Maskot nama="admin" tinggi={136} className="hidden sm:block" />
+            <div className="min-w-0">
+              <h2 className="text-[20px] font-semibold text-[#17365D]">Integrasi data MAGMA Indonesia</h2>
+              <div className="mt-3">
+                <StatusUtama t={t} sekarang={sekarang} />
+              </div>
             </div>
           </div>
           <Kuota t={t} />

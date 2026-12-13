@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Download, History, ListFilter, Loader2, Lock, Search, Users, X } from "lucide-react";
 import type { OpsRole } from "@/components/auth/AuthContext";
 import { Combobox, type ComboboxOption } from "@/components/admin/easyui/Combobox";
+import { TidakDitemukan } from "@/components/admin/KeadaanMaskot";
 import { Galat, LencanaPeran, btnOutline, inputCls, visualPeranAdmin } from "@/components/admin/formAdmin";
 
 interface Row {
@@ -226,9 +227,8 @@ export default function AuditTab() {
 
       <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
         {rows.length === 0 && !loading && (
-          <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-            <p className="text-[15px] font-semibold text-[#17365D]">Tidak ada catatan</p>
-            <p className="text-[14px] text-[#64748B]">Coba ganti saringan atau kata pencarian.</p>
+          <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <TidakDitemukan judul="Tidak ada catatan" />
           </div>
         )}
         {rows.length === 0 && loading && (

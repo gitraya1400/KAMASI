@@ -5,6 +5,8 @@ import { Check, MessageCircle, Pencil, Plus, Search, TriangleAlert, Users, X } f
 import type { AdminSettings, AkunRow } from "@/lib/ops/admin";
 import { sendJson, useBusy } from "@/components/admin/shared";
 import { Lambang } from "@/components/admin/Lambang";
+import { TidakDitemukan } from "@/components/admin/KeadaanMaskot";
+import { Maskot } from "@/components/ui/Maskot";
 import { DataTable, type DataTableColumn } from "@/components/admin/easyui/DataTable";
 import { Sheet, SheetBody, SheetFooter, SheetHeader, SheetTitle } from "@/components/admin/easyui/Sheet";
 import { Combobox, type ComboboxOption } from "@/components/admin/easyui/Combobox";
@@ -55,8 +57,15 @@ function Penjelasan({
   const persen = totalKota ? (dilayani / totalKota) * 100 : 0;
   return (
     <section className="rounded-xl border border-[#E2E8F0] bg-linear-to-br from-[#EAF3FA] via-[#F7F9FC] to-white p-5 sm:p-6">
-      <h2 className="text-[20px] font-semibold text-[#17365D]">Atur daerah dan nomor WhatsApp tiap petugas</h2>
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <div className="-mt-1 flex items-center justify-between gap-4 sm:-mt-2">
+        <h2 className="text-[20px] font-semibold text-[#17365D]">Atur daerah dan nomor WhatsApp tiap petugas</h2>
+        {/* Maskot Pemda dan Relawan berdiri di tepi atas kartu */}
+        <div className="flex shrink-0 items-end gap-3 sm:mr-5">
+          <Maskot nama="pemda" tinggi={112} />
+          <Maskot nama="relawan" tinggi={104} className="hidden sm:block" />
+        </div>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
         <KartuPenjelasan ilustrasi={<IlustrasiPeta size={50} />} judul="Wilayah kerja" isi="Lembar dan tugas dari daerah ini masuk ke petugasnya">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-[26px] font-bold leading-none tabular-nums text-[#17365D]">{dilayani}</span>
@@ -444,12 +453,7 @@ export default function AkunTab({ data, onChanged }: { data: AdminSettings; onCh
         resetKey={`${s.peran}|${s.wa}`}
         onRowClick={buka}
         ariaLabel="Akun Pemda dan Relawan"
-        emptyState={
-          <>
-            <p className="text-[15px] font-semibold text-[#17365D]">Tidak ada akun</p>
-            <p className="text-[14px] text-[#64748B]">Coba ganti saringan atau kata pencarian</p>
-          </>
-        }
+        emptyState={<TidakDitemukan judul="Tidak ada akun" />}
       />
 
       {lain.length > 0 && (
@@ -458,7 +462,7 @@ export default function AkunTab({ data, onChanged }: { data: AdminSettings; onCh
           <div className="grid gap-3 sm:grid-cols-2">
             {lain.map((a) => (
               <div key={a.id} className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3">
-                <IkonPeran role={a.role} size={40} />
+                {a.role === "esdm" || a.role === "admin" ? <Maskot nama={a.role} tinggi={64} /> : <IkonPeran role={a.role} size={40} />}
                 <div className="min-w-0">
                   <p className="truncate text-[15px] font-semibold text-[#17365D]">{a.name}</p>
                   <p className="text-[14px] text-[#64748B]">{a.role === "esdm" ? "Otomatis melihat semua daerah" : "Tidak menangani lembar dan tugas"}</p>

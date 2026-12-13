@@ -6,6 +6,7 @@ import { HAZARD_VISUAL } from "@/components/ui/tokens";
 import type { AdminSettings, Hazard, KontakRow } from "@/lib/ops/admin";
 import { HAZARD_LIST, sendJson, useBusy } from "@/components/admin/shared";
 import { Lambang } from "@/components/admin/Lambang";
+import { TidakDitemukan } from "@/components/admin/KeadaanMaskot";
 import { ChipSimulasi, Galat, Label, Lencana, inputCls, namaRapi } from "@/components/admin/formAdmin";
 import { DataTable, type DataTableColumn } from "@/components/admin/easyui/DataTable";
 import { Sheet, SheetBody, SheetFooter, SheetHeader, SheetTitle } from "@/components/admin/easyui/Sheet";
@@ -623,9 +624,7 @@ export default function KontakTab({ data, onChanged }: { data: AdminSettings; on
           </button>
         }
         emptyState={
-          <>
-            <p className="text-[15px] font-semibold text-[#17365D]">Tidak ada kontak</p>
-            <p className="text-[14px] text-[#64748B]">Coba ganti saringan atau kata pencarian.</p>
+          <TidakDitemukan judul="Tidak ada kontak">
             {adaSaringan && (
               <button
                 type="button"
@@ -635,7 +634,7 @@ export default function KontakTab({ data, onChanged }: { data: AdminSettings; on
                 Hapus saringan
               </button>
             )}
-          </>
+          </TidakDitemukan>
         }
       />
 
