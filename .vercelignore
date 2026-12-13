@@ -1,0 +1,21 @@
+# Abaikan berkas lokal/offline & folder non-runtime saat unggah CLI ke Vercel
+.git
+.vercel
+.env
+.env.local
+.env.*.local
+design/
+docs/
+GUIDEBOOK_KOMPAK.md
+SIAGA_OPS_ULTIMATE_GUIDE.md
+kamasi/data/worldpop/
+kamasi/data/raw/
+kamasi/data/snapshot/*.bak.json
+kamasi/uploads/
+kamasi/tests/
+kamasi/.next/
+kamasi/node_modules/
+kamasi/.env
+kamasi/.env.local
+kamasi/.env.*.local
+*.log
