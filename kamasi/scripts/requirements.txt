@@ -1,0 +1,24 @@
+# Pustaka Python untuk skrip pengolah data di folder ini (tidak dipakai aplikasi saat berjalan).
+# Versi dikunci persis seperti yang dipakai tim, termasuk dependensi turunannya,
+# agar hasil pip-audit di docs/audit/ bisa diulang.
+# Pasang: python -m pip install -r scripts/requirements.txt
+
+# Dipakai langsung oleh skrip
+geopandas==1.1.4
+numpy==2.4.4
+pyogrio==0.13.0
+rasterio==1.5.2
+shapely==2.1.2
+
+# Dependensi turunan
+affine==3.0.1
+attrs==25.4.0
+certifi==2026.11.20
+click==8.5.0
+packaging==26.0
+pandas==3.0.2
+pyparsing==3.3.2
+pyproj==3.8.0
+python-dateutil==2.9.0.post0
+six==1.17.0
+tzdata==2025.3

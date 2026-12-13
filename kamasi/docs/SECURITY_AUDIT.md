@@ -1,9 +1,52 @@
 # Audit Keamanan SIAGA OPS
 
-## 1. Pemindaian dependensi
+## 1. Pemindaian kerentanan dependensi
+
+Dependensi dipindai dengan dua alat sesuai bahasanya: `npm audit` untuk aplikasi web (Node.js) dan `pip-audit` untuk skrip pengolah data (Python). Hasil mentah tiap pemindaian disimpan di [`docs/audit/`](audit/).
+
+### Hasil terbaru (13 Des 2026)
+
+| Cakupan | Alat | Paket diperiksa | Hasil |
+|---|---|---|---|
+| Aplikasi web, semua dependensi | `npm audit` (npm 10.8.2, Node.js 20.20.0) | 466 | **0 kerentanan** |
+| Aplikasi web, runtime saja | `npm audit --omit=dev` | 38 | **0 kerentanan** |
+| Skrip pengolah data Python (`scripts/requirements.txt`) | `pip-audit` 2.10.1 | 16 | 1 paket rentan, sudah diperbaiki; pindai ulang **0 kerentanan** |
+
+### Temuan dan perbaikan
+
+| Paket | Versi rentan | ID | Masalah | Perbaikan | Status |
+|---|---|---|---|---|---|
+| `certifi` (turunan `rasterio`) | 2026.2.25 | PYSEC-2026-4320, GHSA-6q48-6c7w-9gw2 | Bundel CA masih memuat root `emSign ECC Root CA - G3` yang kunci sertifikat perantaranya bocor, sehingga penyerang di jalur jaringan bisa memalsukan sertifikat HTTPS | Dinaikkan ke `certifi==2026.11.20` (perbaikan mulai 2026.10.18) | Selesai |
+
+Risiko temuan ini rendah untuk aplikasi: `certifi` hanya dipakai skrip pengolah data yang dijalankan sekali secara offline, tidak ikut ke image Docker, dan tidak dipakai server saat berjalan.
+
+### Bukti mentah
+
+| Berkas | Isi |
+|---|---|
+| [`audit/npm-audit.txt`](audit/npm-audit.txt), [`audit/npm-audit.json`](audit/npm-audit.json) | `npm audit` semua dependensi |
+| [`audit/npm-audit-runtime.json`](audit/npm-audit-runtime.json) | `npm audit --omit=dev` |
+| [`audit/pip-audit-sebelum-perbaikan.txt`](audit/pip-audit-sebelum-perbaikan.txt), [`.json`](audit/pip-audit-sebelum-perbaikan.json) | `pip-audit` sebelum `certifi` dinaikkan |
+| [`audit/pip-audit.txt`](audit/pip-audit.txt), [`audit/pip-audit.json`](audit/pip-audit.json) | `pip-audit` setelah perbaikan |
+
+### Cara mengulang
+
+```bash
+cd kamasi
+npm audit
+npm audit --omit=dev
+
+python -m pip install pip-audit
+pip-audit -r scripts/requirements.txt --no-deps --disable-pip
+```
+
+`scripts/requirements.txt` sudah mengunci versi semua paket, termasuk dependensi turunannya, sehingga `pip-audit` cukup mencocokkan versi itu ke basis data kerentanan PyPI tanpa memasang paket.
+
+### Riwayat pemindaian
 
 | Tanggal | Perintah | Hasil |
 |---|---|---|
+| 13 Des 2026 | `npm audit`, `npm audit --omit=dev`, `pip-audit` | Lihat hasil terbaru di atas |
 | 12 Des 2026 | `npm audit` (semua dependensi) | 0 kerentanan |
 | 12 Des 2026 | `npm audit --omit=dev` (runtime saja) | 0 kerentanan |
 | 10 Des 2026 | `npm audit` | `zod <4.6.6` (GHSA-mrhx-c7xc-m3w5) diperbaiki dengan `zod@4.6.7` |
@@ -47,7 +90,7 @@
 
 ## 3. Pengujian keamanan yang dijalankan
 
-`npm run test:e2e` (41 langkah, lulus di server pengembangan dan di image Docker hasil build) mencakup: tanpa sesi → 401, akses lintas peran → 403, origin asing → 403, isian salah → 400, data Pemda terbatas wilayahnya, proxy media ke host asing → 400, koordinat tidak sah → 400, guardrail zona memblokir titik di dalam radius larangan. Uji manual per fase (curl) tercatat di `CHECKPOINT.md`.
+`npm run test:e2e` (41 langkah, lulus di server pengembangan dan di image Docker hasil build) mencakup: tanpa sesi → 401, akses lintas peran → 403, origin asing → 403, isian salah → 400, data Pemda terbatas wilayahnya, proxy media ke host asing → 400, koordinat tidak sah → 400, guardrail zona memblokir titik di dalam radius larangan. Setiap fase juga diuji manual dengan curl.
 
 ## 4. Yang masih perlu diperhatikan sebelum dipakai sungguhan
 

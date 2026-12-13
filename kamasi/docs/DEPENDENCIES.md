@@ -55,4 +55,6 @@ Semua pustaka, layanan, dan dataset yang dipakai SIAGA OPS beserta lisensi atau 
 | geopandas | 1.1.4 | BSD-3-Clause | Membaca batas wilayah |
 | pyogrio | 0.13.0 | MIT | Pembaca berkas geospasial untuk geopandas |
 
+Versi lengkap yang dikunci, termasuk dependensi turunan (`numpy`, `shapely`, `pandas`, `pyproj`, `certifi`, dan lainnya), ada di [`scripts/requirements.txt`](../scripts/requirements.txt). Hasil pemindaian kerentanannya ada di [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md) §1.
+
 Tidak ada layanan berbayar atau proprietary yang aktif. Adapter Mapbox (`NEXT_PUBLIC_MAP_PROVIDER=mapbox`) hanya kerangka cadangan dan tidak dipakai.
