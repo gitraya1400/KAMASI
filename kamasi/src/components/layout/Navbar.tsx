@@ -120,7 +120,7 @@ export default function Navbar() {
                 disabled={copilot.busy}
                 onClick={() => void copilot.startTour()}
                 title="Jalankan simulasi alur lengkap 4 peran dengan Maskot Co-Pilot (tanpa mengubah database)"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D45D18]/35 bg-[#FFF7ED] px-2.5 py-2 text-xs font-bold text-[#9A3B0E] transition hover:border-[#D45D18] hover:bg-[#FFEDD5] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#D45D18]/35 bg-[#FFF7ED] px-2.5 py-2 text-xs font-bold text-[#9A3B0E] transition hover:border-[#D45D18] hover:bg-[#FFEDD5] disabled:opacity-50"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[#D45D18]" />
                 <span className="hidden lg:inline">Tur Co-Pilot</span>

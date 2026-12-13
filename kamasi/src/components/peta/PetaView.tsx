@@ -27,6 +27,7 @@ import { subscribeCopilotUiEvent } from "@/lib/copilot/sandboxStore";
 import type { Tier } from "@/lib/siagaops/score";
 import { STATUS_COLOR, statusTextFromLevel } from "@/lib/siagaops/status";
 import { BrandIcon, HAZARD_BRAND_ICON, SimChip } from "@/components/ui/bits";
+import TarsiusLoader from "@/components/ui/TarsiusLoader";
 import { Lambang } from "@/components/admin/Lambang";
 import { HAZARD_VISUAL, TIER_VISUAL, fmtDur } from "@/components/ui/tokens";
 import QueueList from "@/components/peta/QueueList";
@@ -38,8 +39,8 @@ import type { LembarDetail, PetaData } from "@/components/peta/types";
 const OpsMap = dynamic(() => import("@/components/peta/OpsMapMapbox"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[420px] items-center justify-center bg-[#EEF1F4]">
-      <Loader2 className="h-6 w-6 animate-spin text-[#64748B]" />
+    <div className="flex h-full min-h-[420px] items-center justify-center bg-[#EEF3F8]">
+      <TarsiusLoader compact label="Memuat peta interaktif Mapbox..." />
     </div>
   ),
 });
@@ -373,7 +374,7 @@ export default function PetaView({
 
   if (!data) {
     return (
-      <div className="flex h-[calc(100vh-58px)] flex-col items-center justify-center gap-3 text-[#64748B]">
+      <div className="flex h-[calc(100vh-58px)] flex-col items-center justify-center gap-3 bg-[#EEF3F8] text-[#64748B]">
         {error ? (
           <>
             <span className="grid size-14 place-items-center rounded-full bg-[#DC3F3F]/10 text-[#DC3F3F]">
@@ -389,7 +390,13 @@ export default function PetaView({
             </button>
           </>
         ) : (
-          <Loader2 className="h-8 w-8 animate-spin text-[#2563A6]" />
+          <TarsiusLoader
+            stages={[
+              "Menyiapkan peta operasional KOMPAK...",
+              "Memuat status 69 gunung api dan antrean wilayah...",
+              "Menghubungkan data MAGMA Indonesia...",
+            ]}
+          />
         )}
       </div>
     );

@@ -7,7 +7,6 @@ import {
   ClipboardList,
   FileText,
   Landmark,
-  Loader2,
   Mountain,
   Plus,
 } from "lucide-react";
@@ -15,6 +14,7 @@ import { usePipelineStream } from "@/hooks/usePipelineStream";
 import { subscribeCopilotUiEvent } from "@/lib/copilot/sandboxStore";
 import { Lambang } from "@/components/admin/Lambang";
 import { BrandIcon, HAZARD_BRAND_ICON, type BrandIconName } from "@/components/ui/bits";
+import TarsiusLoader from "@/components/ui/TarsiusLoader";
 import { HAZARD_VISUAL, fmtDur } from "@/components/ui/tokens";
 import { shortKabName } from "@/components/ui/roles";
 import { URGENCY_VISUAL, VERIF_VISUAL } from "@/components/penugasan/visual";
@@ -263,14 +263,20 @@ export default function RelawanPortal({ focusTugas }: { focusTugas: string | nul
 
   if (!data) {
     return (
-      <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-[#64748B]">
+      <div className="flex min-h-[calc(100vh-58px)] flex-col items-center justify-center gap-3 bg-[#F7F9FC] text-[#64748B]">
         {error ? (
           <>
             <AlertCircle className="h-7 w-7 text-[#DC3F3F]" />
             <span className="text-sm font-medium text-[#334155]">{error}</span>
           </>
         ) : (
-          <Loader2 className="h-7 w-7 animate-spin text-[#17365D]" />
+          <TarsiusLoader
+            stages={[
+              "Menyiapkan portal tugas relawan...",
+              "Memuat penugasan aktif di wilayah kerja Anda...",
+              "Menyinkronkan riwayat laporan lapangan...",
+            ]}
+          />
         )}
       </div>
     );

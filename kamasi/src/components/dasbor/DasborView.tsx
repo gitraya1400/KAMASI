@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, BarChart3, ClipboardCheck, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, BarChart3, ClipboardCheck, RefreshCw } from "lucide-react";
+import TarsiusLoader from "@/components/ui/TarsiusLoader";
 import { usePipelineStream } from "@/hooks/usePipelineStream";
 import { subscribeCopilotUiEvent } from "@/lib/copilot/sandboxStore";
 import { PolaJaring } from "@/components/ui/PolaJaring";
@@ -74,14 +75,20 @@ export default function DasborView({ initialTab = "waktu" }: { initialTab?: Tab 
 
   if (!data) {
     return (
-      <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-[#64748B]">
+      <div className="flex min-h-[calc(100vh-58px)] flex-col items-center justify-center gap-3 bg-[#F7F9FC] text-[#64748B]">
         {error ? (
           <>
             <AlertCircle className="h-7 w-7 text-[#DC3F3F]" />
             <span className="text-sm font-medium text-[#334155]">{error}</span>
           </>
         ) : (
-          <Loader2 className="h-7 w-7 animate-spin text-[#17365D]" />
+          <TarsiusLoader
+            stages={[
+              "Menyiapkan dasbor pemantauan wilayah...",
+              "Menghitung progres waktu respons daerah...",
+              "Memuat antrean verifikasi laporan lapangan...",
+            ]}
+          />
         )}
       </div>
     );

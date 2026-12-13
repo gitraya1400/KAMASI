@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import TarsiusLoader from "@/components/ui/TarsiusLoader";
 import type { AdminSettings } from "@/lib/ops/admin";
 import KontakTab from "@/components/admin/KontakTab";
 import AkunTab from "@/components/admin/AkunTab";
@@ -38,11 +38,17 @@ export default function AdminView() {
 
   if (!data) {
     return (
-      <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-[#64748B]">
+      <div className="flex min-h-[calc(100vh-58px)] flex-col items-center justify-center gap-3 bg-[#F7F9FC] text-[#64748B]">
         {error ? (
           <GagalMuat pesan={error} onCoba={() => void load()} />
         ) : (
-          <Loader2 className="size-8 animate-spin text-[#2563A6]" />
+          <TarsiusLoader
+            stages={[
+              "Menyiapkan panel pengaturan KOMPAK...",
+              "Memuat konfigurasi kontak, akun, dan batas waktu...",
+              "Menyinkronkan status integrasi MAGMA dan jejak audit...",
+            ]}
+          />
         )}
       </div>
     );
