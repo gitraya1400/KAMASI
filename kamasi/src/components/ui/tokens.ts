@@ -3,12 +3,12 @@ import type { Stage } from "@/lib/ops/queue";
 import type { Tier } from "@/lib/siagaops/score";
 
 export const TIER_VISUAL: Record<Tier, { label: string; color: string; soft: string; ink: string }> = {
-  tinggi: { label: "Tinggi", color: "#DC2626", soft: "#FEE2E2", ink: "#991B1B" },
-  sedang: { label: "Sedang", color: "#F59E0B", soft: "#FEF3C7", ink: "#92400E" },
-  rendah: { label: "Rendah", color: "#3B82F6", soft: "#DBEAFE", ink: "#1E40AF" },
+  tinggi: { label: "Tinggi", color: "#DC3F3F", soft: "#FEE2E2", ink: "#991B1B" },
+  sedang: { label: "Sedang", color: "#E99A27", soft: "#FEF3C7", ink: "#92400E" },
+  rendah: { label: "Rendah", color: "#2563A6", soft: "#EAF3FA", ink: "#17365D" },
 };
 
-export const NO_TIER_COLOR = "#A1A1AA";
+export const NO_TIER_COLOR = "#64748B";
 
 export const STAGES: Array<{ id: Stage; label: string; short: string }> = [
   { id: "T0", label: "Terbit", short: "Terbit" },
@@ -18,8 +18,8 @@ export const STAGES: Array<{ id: Stage; label: string; short: string }> = [
 ];
 
 export const STAGE_INDEX: Record<Stage, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
-export const PROGRESS_COLOR = "#0F8A5F";
-export const LATE_COLOR = "#DC2626";
+export const PROGRESS_COLOR = "#26966F";
+export const LATE_COLOR = "#DC3F3F";
 
 export const HAZARD_VISUAL: Record<string, { label: string; icon: LucideIcon; color: string }> = {
   VOLCANO: { label: "Gunung api", icon: Mountain, color: "#D45D18" },

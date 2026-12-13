@@ -1,11 +1,13 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, ClipboardList, Flame, LogOut, Map, Settings2, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, ClipboardList, Flame, LogOut, Map, Users, type LucideIcon } from "lucide-react";
 import { usePipelineStream } from "@/hooks/usePipelineStream";
 import { useOpsAuth, type OpsRole } from "@/components/auth/AuthContext";
 import { ROLE_VISUAL, shortKabName } from "@/components/ui/roles";
+import { MenuAdmin } from "@/components/admin/menuAdmin";
 
 const NAV_BY_ROLE: Record<OpsRole, Array<{ href: string; label: string; icon: LucideIcon }>> = {
   esdm: [
@@ -18,7 +20,7 @@ const NAV_BY_ROLE: Record<OpsRole, Array<{ href: string; label: string; icon: Lu
     { href: "/dasbor", label: "Dasbor", icon: BarChart3 },
   ],
   relawan: [{ href: "/relawan", label: "Tugas Saya", icon: ClipboardList }],
-  admin: [{ href: "/admin", label: "Pengaturan", icon: Settings2 }],
+  admin: [], // menu admin (5 tab) dirender oleh <MenuAdmin />
 };
 
 export default function Navbar() {
@@ -48,14 +50,20 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E6E4DF] bg-white/90 backdrop-blur-md no-print">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2 sm:px-6">
-        <Link href={user ? user.home : "/masuk"} className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#E86C24] to-[#9A3B0E] text-white shadow-sm">
+    <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md no-print">
+      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <Link href={user ? user.home : "/masuk"} className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#17365D] text-white shadow-sm">
             <Flame className="h-5 w-5" />
           </div>
-          <span className="text-base font-extrabold tracking-tight text-[#141417]">SIAGA OPS</span>
+          <span className="text-base font-bold tracking-tight text-[#17365D]">SIAGA OPS</span>
         </Link>
+
+        {user?.role === "admin" && (
+          <Suspense fallback={null}>
+            <MenuAdmin varian="baris" />
+          </Suspense>
+        )}
 
         {items.length > 0 && (
           <nav className="flex items-center gap-1">
@@ -67,7 +75,7 @@ export default function Navbar() {
                   key={item.href}
                   href={item.href}
                   className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                    active ? "text-white shadow-sm" : "text-[#52525B] hover:bg-[#F3F1EC] hover:text-[#141417]"
+                    active ? "text-white shadow-sm" : "text-[#334155] hover:bg-[#EAF3FA] hover:text-[#17365D]"
                   }`}
                   style={active && rv ? { backgroundColor: rv.color } : undefined}
                 >
@@ -104,7 +112,7 @@ export default function Navbar() {
               type="button"
               onClick={() => void doLogout()}
               title="Keluar atau ganti peran"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E4DF] bg-white px-2.5 py-2 text-xs font-semibold text-[#52525B] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-2 text-xs font-semibold text-[#334155] transition hover:border-[#DC3F3F]/40 hover:bg-rose-50 hover:text-[#DC3F3F]"
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Keluar</span>
@@ -114,6 +122,13 @@ export default function Navbar() {
           <div />
         )}
       </div>
+      {user?.role === "admin" && (
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:hidden">
+          <Suspense fallback={null}>
+            <MenuAdmin varian="gulir" />
+          </Suspense>
+        </div>
+      )}
     </header>
   );
 }
