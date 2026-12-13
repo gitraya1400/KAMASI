@@ -8,8 +8,8 @@ import { LATE_COLOR, PROGRESS_COLOR, STAGES, STAGE_INDEX, TIER_VISUAL } from "@/
 
 export function Chip({
   children,
-  color = "#52525B",
-  soft = "#F4F4F5",
+  color = "#334155",
+  soft = "#F7F9FC",
   icon: Icon,
   title,
   className = "",
@@ -110,9 +110,9 @@ export function StageStepper({
 /** Batang waktu menuju τ. Penuh & merah = lewat batas waktu. */
 export function LateBar({ L, done = false, className = "" }: { L: number; done?: boolean; className?: string }) {
   const pct = Math.round(Math.min(1, Math.max(0, L)) * 100);
-  const color = done ? PROGRESS_COLOR : L >= 1 ? LATE_COLOR : L >= 0.5 ? "#F59E0B" : "#A1A1AA";
+  const color = done ? PROGRESS_COLOR : L >= 1 ? LATE_COLOR : L >= 0.5 ? "#E99A27" : "#94A3B8";
   return (
-    <div className={`h-2 w-full overflow-hidden rounded-full bg-[#EEEDEA] ${className}`} title={done ? "Sudah ditindaklanjuti" : `${pct}% dari batas waktu`}>
+    <div className={`h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0] ${className}`} title={done ? "Sudah ditindaklanjuti" : `${pct}% dari batas waktu`}>
       <div className="h-full rounded-full transition-all" style={{ width: done ? "100%" : `${pct}%`, backgroundColor: color }} />
     </div>
   );
@@ -138,21 +138,21 @@ export function KpiTile({
     <Comp
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`flex min-w-[140px] flex-1 items-center gap-3 rounded-2xl border bg-white px-3 py-2.5 text-left transition ${
-        onClick ? "hover:shadow-md" : ""
+      className={`flex min-w-[140px] flex-1 items-center gap-3 rounded-xl border bg-white px-3.5 py-3 text-left transition ${
+        onClick ? "hover:bg-[#F7F9FC]" : ""
       }`}
-      style={{ borderColor: active ? color : "#E6E4DF", boxShadow: active ? `0 0 0 2px ${color}33` : undefined }}
+      style={{ borderColor: active ? color : "#E2E8F0", boxShadow: active ? `0 0 0 2px ${color}33` : undefined }}
     >
       {Icon && (
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: color + "1A", color }}>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: color + "1A", color }}>
           <Icon className="h-5 w-5" />
         </div>
       )}
       <div className="min-w-0 leading-tight">
-        <div className="text-2xl font-extrabold tabular-nums" style={{ color }}>
+        <div className="text-2xl font-bold tabular-nums" style={{ color }}>
           {value}
         </div>
-        <div className="text-xs font-semibold text-[#52525B]">{label}</div>
+        <div className="text-xs font-medium text-[#64748B]">{label}</div>
       </div>
     </Comp>
   );
@@ -165,10 +165,10 @@ export function SourceChip({ number, url }: { number?: string | null; url?: stri
     </>
   );
   return url ? (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-xs font-semibold text-[#3F3F46] hover:bg-[#E4E4E7]">
+    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#EAF3FA] px-2.5 py-0.5 text-xs font-semibold text-[#17365D] hover:bg-[#DBEAFE]">
       {body} ↗
     </a>
   ) : (
-    <span className="inline-flex items-center rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-xs font-semibold text-[#3F3F46]">{body}</span>
+    <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F7F9FC] px-2.5 py-0.5 text-xs font-semibold text-[#334155]">{body}</span>
   );
 }

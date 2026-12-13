@@ -46,13 +46,13 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E6E4DF] bg-white/90 backdrop-blur-md no-print">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2 sm:px-6">
-        <Link href={user ? user.home : "/masuk"} className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#E86C24] to-[#9A3B0E] text-white shadow-sm">
+    <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md no-print">
+      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <Link href={user ? user.home : "/masuk"} className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#17365D] text-white shadow-sm">
             <Flame className="h-5 w-5" />
           </div>
-          <span className="text-base font-extrabold tracking-tight text-[#141417]">SIAGA OPS</span>
+          <span className="text-base font-bold tracking-tight text-[#17365D]">SIAGA OPS</span>
         </Link>
 
         {items.length > 0 && (
@@ -65,7 +65,7 @@ export default function Navbar() {
                   key={item.href}
                   href={item.href}
                   className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                    active ? "text-white shadow-sm" : "text-[#52525B] hover:bg-[#F3F1EC] hover:text-[#141417]"
+                    active ? "text-white shadow-sm" : "text-[#334155] hover:bg-[#EAF3FA] hover:text-[#17365D]"
                   }`}
                   style={active && rv ? { backgroundColor: rv.color } : undefined}
                 >
@@ -102,7 +102,7 @@ export default function Navbar() {
               type="button"
               onClick={() => void doLogout()}
               title="Keluar"
-              className="rounded-xl border border-[#E6E4DF] bg-white p-2 text-[#71717A] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+              className="rounded-xl border border-[#E2E8F0] bg-white p-2 text-[#64748B] hover:border-[#DC3F3F]/40 hover:bg-rose-50 hover:text-[#DC3F3F]"
             >
               <LogOut className="h-4 w-4" />
             </button>

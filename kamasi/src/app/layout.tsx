@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import Navbar from "@/components/layout/Navbar";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
@@ -28,16 +29,16 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased siaga-bg text-[#141417] min-h-screen flex flex-col`}
+        className={`${plusJakartaSans.variable} ${geistMono.variable} font-sans antialiased siaga-bg text-[#334155] min-h-screen flex flex-col`}
       >
         <AuthProvider>
           <Navbar />
           <main className="flex-1">{children}</main>
-          <footer className="border-t border-[#E6E4DF] bg-white py-4 text-xs text-[#64646E] no-print">
-            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
+          <footer className="border-t border-[#E2E8F0] bg-[#F7F9FC] py-4 text-xs text-[#64748B] no-print">
+            <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
               <div>
-                <span className="font-semibold text-[#141417]">SIAGA OPS</span> • Sumber data kebencanaan:{" "}
-                <span className="font-medium text-[#27272A]">
+                <span className="font-semibold text-[#17365D]">SIAGA OPS</span> • Sumber data kebencanaan:{" "}
+                <span className="font-medium text-[#334155]">
                   MAGMA Indonesia, PVMBG (Badan Geologi, Kementerian ESDM)
                 </span>
               </div>
